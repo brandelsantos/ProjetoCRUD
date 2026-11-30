@@ -103,10 +103,15 @@ export default function App() {
   }
   useEffect(() => { carregar() }, [])
   useEffect(() => {
-    if (tipoUsuario === 'vendas' || tipoUsuario === 'admin') {
-      fetch(`http://localhost:3001/produtos?tipo=${tipoUsuario}`).then(res => res.json()).then(dados => setProdutos(dados));
-    }
-  }, [tipoUsuario]);
+  if (tipoUsuario === 'vendas' || tipoUsuario === 'admin') {
+    fetch(`http://localhost:3001/produtos?tipo=${tipoUsuario}`)
+      .then(res => res.json())
+      .then(dados => {
+        if (Array.isArray(dados)) setProdutos(dados)
+        else setProdutos([])
+      });
+  }
+}, [tipoUsuario]);
 
   async function cadastrar() {
     const erro = validar(nomeEdit, emailEdit, telefoneEdit, idadeEdit, usuarioEdit, senhaEdit)
@@ -153,6 +158,7 @@ export default function App() {
     const res = await fetch(`http://localhost:3001/produtos?tipo=${tipoUsuario}`)
     const dados = await res.json()
     if (Array.isArray(dados)) setProdutos(dados)
+      else setProdutos([])
   }
   async function cadastrarProduto() {
     if (!novoProdutoNome.trim()) { alert('Coloca o nome do produto!'); return }
@@ -217,7 +223,9 @@ export default function App() {
     setMetaVendas(Number(data.meta))
     setVendidoVendas(Number(data.vendido))
     const resV = await fetch('http://localhost:3001/vendas')
-    setUltimasVendas(await resV.json())
+    const dadosVendas = await resV.json()
+    if (Array.isArray(dadosVendas)) setUltimasVendas(dadosVendas)
+    else setUltimasVendas([])
   }
   useEffect(() => { carregarMetaVendas() }, [])
   useEffect(() => { carregarMetaVendas() }, [aba])

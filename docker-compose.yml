@@ -1,43 +1,49 @@
 services:
-  db:
-    image: postgres:16
-    container_name: starter_crud
-    restart: always
-    environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: 1234
-      POSTGRES_DB: crudstarter9
+  frontend:
+    build: ./frontend
     ports:
-      - "5433:5432"
+            - "5173:5173"
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+            - ./frontend:/app
+            - /app/node_modules
+    environment:
+      VITE_API_URL: http://localhost:3001
+      CHOKIDAR_USEPOLLING: "true"
+      WATCHPACK_POLLING: "true"
+    command: npm run dev -- --host 0.0.0.0
+    depends_on:
+            - backend
+    restart: always
 
   backend:
     build: ./backend
-    container_name: crud_backend
-    restart: always
-    depends_on:
-      - db
     ports:
-      - "3001:3001"
+            - "3001:3001"
+    volumes:
+            - ./backend:/app
+            - /app/node_modules
     environment:
+      DB_USER: postgres
+      DB_PASSWORD: "1234"
       DB_HOST: db
       DB_PORT: 5432
-      DB_USER: postgres
-      DB_PASSWORD: 1234
       DB_NAME: crudstarter9
       PORT: 3001
-
-  frontend:
-    build: ./frontend
-    container_name: crud_frontend
-    restart: always
     depends_on:
-      - backend
+            - db
+    restart: always
+
+  db:
+    image: postgres:16
     ports:
-      - "5173:5173"
+            - "5433:5432"
+    volumes:
+            - postgres_data:/var/lib/postgresql/data
     environment:
-      VITE_API_URL: http://localhost:3001
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: "1234"
+      POSTGRES_DB: crudstarter9
+    restart: always
 
 volumes:
   postgres_data:
