@@ -44,7 +44,7 @@ Do NOT mention cloud endpoints, reserved domains, or internal endpoints — thos
 
 **Detecting the port**: Check `package.json` scripts for `--port`, `.env` for `PORT=`, `docker-compose.yml` for port mappings.
 
-**Is it even HTTP?** If the user says SSH, RDP, a database, or names a port like 22, 3389, 5432, or 3306, this is a raw TCP service — skip to [Non-HTTP Services (TCP)](#non-http-services-tcp). The domain and access-control questions above do not apply there.
+**Is it even HTTP?** If the user says SSH, RDP, a database, or names a port like 22, 3389, 5433, or 3306, this is a raw TCP service — skip to [Non-HTTP Services (TCP)](#non-http-services-tcp). The domain and access-control questions above do not apply there.
 
 **Domains**: Most ngrok accounts have a free static dev domain (e.g., `something.ngrok-free.dev`). Running `ngrok http PORT` uses it automatically. Users can also provide a custom domain configured in the ngrok dashboard. Some accounts (especially new ones) may not have a dev domain yet — if ngrok fails with `ERR_NGROK_15013`, tell the user: "You don't have a dev domain yet. Claim your free one at https://dashboard.ngrok.com/domains — then we can try again."
 
@@ -234,7 +234,7 @@ used separately by the client:
 ssh -p 12345 {USER}@1.tcp.ngrok.io
 ```
 
-Common ports: SSH `22`, RDP `3389`, PostgreSQL `5432`, MySQL `3306`.
+Common ports: SSH `22`, RDP `3389`, PostgreSQL `5433`, MySQL `3306`.
 
 **The address changes on every restart.** For one that persists, reserve it first.
 ngrok assigns the hostname and port — unlike domains, you cannot choose them:

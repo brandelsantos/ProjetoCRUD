@@ -4,6 +4,17 @@ import './App.css'
 type Pessoa = { id: number; nome: string; email: string; telefone?: string | null; idade?: number | null; setor?: string | null; usuario?: string | null; senha?: string | null }
 type Lead = { id: number; nome: string; whatsapp: string; precisa: string; criado_em?: string }
 type Perfil = { id?: number; pessoa_id: number; foto: string; bio: string; cargo: string; instagram: string; whatsapp: string }
+type FornecedorCompras = {
+  fornecedor_id: number; empresa: string; nome?: string; telefone: string; bairro: string; cidade: string; estado: string; produto_id: number; produto_nome: string; preco_atacado: number; quantidade_minima: number; valor_total: number; prazo_entrega_dias: number
+}
+
+type ResumoCompras = {
+  faturamento_total: number; valor_investimento: number
+}
+
+type SolicitacaoCompra = {
+  id: number; produto_id: number; produto_nome: string; fornecedor_id: number; empresa: string; preco_atacado: number; quantidade: number; valor_total: number; status: string; solicitado_por: string; criado_em?: string
+}
 
 const API = `${import.meta.env.VITE_API_URL || 'http://localhost:3001'}/pessoas`
 
@@ -90,6 +101,11 @@ export default function App() {
   const [cargoAdmin, setCargoAdmin] = useState('')
   const [instaAdmin, setInstaAdmin] = useState('')
   const [whatsAdmin, setWhatsAdmin] = useState('')
+  const [fornecedoresCompras, setFornecedoresCompras] = useState<FornecedorCompras[]>([])
+  const [precoVendaPorProduto, setPrecoVendaPorProduto] = useState<Record<number, number>>({})
+  const [resumoCompras, setResumoCompras] = useState<ResumoCompras>({ faturamento_total: 0, valor_investimento: 0 })
+  const [pedidoEnviado, setPedidoEnviado] = useState<string>('')
+  const [solicitacoes, setSolicitacoes] = useState<SolicitacaoCompra[]>([])
 
   async function carregar() {
     try {
@@ -101,17 +117,130 @@ export default function App() {
     } catch { setMensagem('Erro ao conectar no backend') }
     finally { setCarregando(false) }
   }
+
+  // ===== SOLICITAÇÕES DE COMPRA - COMPRAS PEDE, ADMIN APROVA =====
+  async function carregarSolicitacoes() {
+    try {
+      const res = await fetch('http://localhost:3001/compras/solicitacoes')
+      const data = await res.json()
+      if (Array.isArray(data)) setSolicitacoes(data)
+    } catch { }
+  }
+
+  async function solicitarCompra(f: FornecedorCompras) {
+    const qtdTexto = prompt(`Quantas unidades de ${f.produto_nome} comprar de ${f.empresa}?\nMínimo: ${f.quantidade_minima} unid.`, String(f.quantidade_minima))
+    if (!qtdTexto) return
+    const qtd = Number(qtdTexto)
+    if (isNaN(qtd) || qtd <= 0) { alert('Coloca uma quantidade válida!'); return }
+    try {
+      const res = await fetch('http://localhost:3001/compras/solicitar', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          produto_id: f.produto_id,
+          fornecedor_id: f.fornecedor_id,
+          quantidade: qtd,
+          solicitado_por: nomeLogado || usuario || 'compras'
+        })
+      })
+      const data = await res.json()
+      if (!res.ok) { alert(data.erro || 'Erro ao enviar solicitação'); return }
+      setPedidoEnviado(`${f.empresa}-${f.produto_id}`)
+      alert(`Solicitação enviada para o admin aprovar!\n${qtd}x ${f.produto_nome} - R$ ${Number(data.valor_total).toFixed(2)}`)
+      carregarSolicitacoes()
+    } catch { alert('Erro ao conectar no backend') }
+  }
+
+  async function aprovarSolicitacao(id: number) {
+  if (!confirm('Aprovar essa compra? O estoque vai aumentar.')) return
+  const res = await fetch(`http://localhost:3001/compras/solicitacoes/${id}/aprovar`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ tipo: tipoUsuario })
+  })
+  const data = await res.json()
+  if (!res.ok) {
+    alert(data.erro || 'Erro ao aprovar')
+    return
+  }
+  alert('Compra aprovada! Estoque atualizado.')
+  carregarSolicitacoes()
+  carregarProdutos()
+}
+
+  async function rejeitarSolicitacao(id: number) {
+    if (!confirm('Rejeitar essa compra?')) return
+    await fetch(`http://localhost:3001/compras/solicitacoes/${id}/rejeitar`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ tipo: tipoUsuario })
+    })
+    carregarSolicitacoes()
+  }
+
+  // ===== CARREGAR COMPRAS =====
+  async function carregarCompras() {
+    const rResumo = await fetch(`http://localhost:3001/compras/resumo?tipo=${tipoUsuario}`)
+    const resumo = await rResumo.json()
+    setResumoCompras({
+      faturamento_total: Number(resumo.faturamento_total || 0),
+      valor_investimento: Number(resumo.valor_investimento || 0)
+    })
+
+    const res = await fetch(`http://localhost:3001/compras/produtos?tipo=${tipoUsuario}`)
+    const produtosCompras = await res.json()
+    if (!Array.isArray(produtosCompras)) return
+
+    const mapa: Record<number, number> = {}
+    for (const p of produtosCompras) {
+      mapa[p.id] = Number(p.preco)
+    }
+    setPrecoVendaPorProduto(mapa)
+
+    const todas: FornecedorCompras[] = []
+    for (const p of produtosCompras) {
+      const r = await fetch(`http://localhost:3001/produtos/${p.id}/fornecedores?tipo=${tipoUsuario}&cidade=Manaus&estado=AM`)
+      const lista = await r.json()
+      if (Array.isArray(lista)) {
+        for (const f of lista) {
+          const precoAtacado = Number(f.preco_atacado || 0)
+          const qtdMinima = Number(f.quantidade_minima || 0)
+          todas.push({
+            ...f,
+            empresa: f.empresa || f.nome || 'Sem nome',
+            produto_id: p.id,
+            produto_nome: p.nome,
+            preco_atacado: precoAtacado,
+            quantidade_minima: qtdMinima,
+            valor_total: Number(f.valor_total ?? (precoAtacado * qtdMinima)),
+            prazo_entrega_dias: Number(f.prazo_entrega_dias || 0),
+          })
+        }
+      }
+    }
+    setFornecedoresCompras(todas)
+  }
+
+  useEffect(() => {
+    if (aba === 'compras') {
+      carregarCompras()
+    }
+    if (aba === 'admin') {
+      carregarSolicitacoes()
+    }
+  }, [aba])
+
   useEffect(() => { carregar() }, [])
   useEffect(() => {
-  if (tipoUsuario === 'vendas' || tipoUsuario === 'admin') {
-    fetch(`http://localhost:3001/produtos?tipo=${tipoUsuario}`)
-      .then(res => res.json())
-      .then(dados => {
-        if (Array.isArray(dados)) setProdutos(dados)
-        else setProdutos([])
-      });
-  }
-}, [tipoUsuario]);
+    if (tipoUsuario === 'vendas' || tipoUsuario === 'admin') {
+      fetch(`http://localhost:3001/produtos?tipo=${tipoUsuario}`)
+        .then(res => res.json())
+        .then(dados => {
+          if (Array.isArray(dados)) setProdutos(dados)
+          else setProdutos([])
+        });
+    }
+  }, [tipoUsuario]);
 
   async function cadastrar() {
     const erro = validar(nomeEdit, emailEdit, telefoneEdit, idadeEdit, usuarioEdit, senhaEdit)
@@ -153,7 +282,6 @@ export default function App() {
   function cancelarEdicao() { setEditandoId(null); setNomeEdit(''); setEmailEdit(''); setTelefoneEdit(''); setIdadeEdit(''); setSetorEdit('admin'); setUsuarioEdit(''); setSenhaEdit('') }
   function sair() { setLogadoNova(false); setUsuario(''); setSenha(''); setTipoUsuario(''); setNomeLogado(''); setAba('login'); setIdPessoaLogada(null); setPerfil(null); setFotoPerfil('/desenho.webp'); setBioPerfil(''); setCargoPerfil(''); setInstaPerfil(''); setWhatsPerfil(''); setIdPessoaPerfilAdmin(null) }
 
-  // ===== FUNCOES DE PRODUTOS - SO ADMIN EDITA / EXCLUI =====
   async function carregarProdutos() {
     const res = await fetch(`http://localhost:3001/produtos?tipo=${tipoUsuario}`)
     const dados = await res.json()
@@ -227,6 +355,7 @@ export default function App() {
     if (Array.isArray(dadosVendas)) setUltimasVendas(dadosVendas)
     else setUltimasVendas([])
   }
+  
   useEffect(() => { carregarMetaVendas() }, [])
   useEffect(() => { carregarMetaVendas() }, [aba])
 
@@ -240,6 +369,12 @@ export default function App() {
   const inicio = (pagina - 1) * porPagina
   const pessoasDaPagina = pessoasFiltradas.slice(inicio, inicio + porPagina)
   const pessoaLogada = pessoas.find(p => p.id === idPessoaLogada)
+
+  const empresasCompras: Record<string, FornecedorCompras[]> = {}
+  for (const f of fornecedoresCompras) {
+    if (!empresasCompras[f.empresa]) empresasCompras[f.empresa] = []
+    empresasCompras[f.empresa].push(f)
+  }
 
   function ListaSetor({ lista, titulo }: { lista: Pessoa[], titulo: string }) {
     return (<div style={{ textAlign: 'center', marginTop: 8 }}><h2>{titulo}</h2><p style={{ color: '#e5e7eb' }}>Olá, {nomeLogado}! Total nesse setor: {lista.length}</p>{lista.length === 0 ? <p style={{ color: '#9ca3af' }}>Nenhuma pessoa cadastrada para esse setor ainda.</p> : (<ul style={{ padding: 0, textAlign: 'left' }}>{lista.map(p => (<li key={p.id} style={{ background: '#2e303a', padding: '12px 16px', borderRadius: 10, marginBottom: 10, display: 'flex', justifyContent: 'space-between', alignItems: 'center', listStyle: 'none' }}><span>{p.nome} - {p.email}{p.telefone && <span> - {p.telefone}</span>}{p.idade != null && <span> - {p.idade} anos</span>}{p.usuario && <span> - @{p.usuario}</span>}</span><span style={{ background: corSetor(p.setor), color: '#fff', padding: '4px 10px', borderRadius: 20, fontSize: 12, fontWeight: 700, textTransform: 'uppercase' }}>{p.setor || 'admin'}</span></li>))}</ul>)}</div>)
@@ -301,6 +436,14 @@ export default function App() {
             <CardDashboard titulo="VENDAS" valor={totalVendas} cor="#22c55e" ativo={filtroSetor === 'vendas'} aoClicar={() => setFiltroSetor(filtroSetor === 'vendas' ? 'todos' : 'vendas')} emoji="💰" />
             <CardDashboard titulo="MARKETING" valor={totalMarketing} cor="#ec4899" ativo={filtroSetor === 'marketing'} aoClicar={() => setFiltroSetor(filtroSetor === 'marketing' ? 'todos' : 'marketing')} emoji="📣" />
           </div>
+
+          {/* SOLICITAÇÕES DE COMPRA - ADMIN APROVA AQUI */}
+          <div style={{ background: '#2e303a', padding: 16, borderRadius: 12, margin: '20px 0', border: '1px solid #8b5cf6' }}>
+            <h2 style={{ textAlign: 'center', marginTop: 0 }}>🛒 Solicitações de Compra - {solicitacoes.filter(s => s.status === 'pendente').length} pendentes</h2>
+            {solicitacoes.length === 0 ? <p style={{ textAlign: 'center', color: '#9ca3af' }}>Nenhuma solicitação ainda.</p> : <ul style={{ padding: 0 }}>{solicitacoes.map(s => (<li key={s.id} style={{ background: '#1f2028', padding: 12, borderRadius: 10, marginBottom: 10, listStyle: 'none', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}><span><b>{s.produto_nome}</b> - {s.quantidade}x de <b>{s.empresa}</b><br /><span style={{ color: '#c4b5fd' }}>R$ {Number(s.valor_total).toFixed(2)} - pedido por {s.solicitado_por}</span><br /><span style={{ fontSize: 12, fontWeight: 700, color: s.status === 'pendente' ? '#f59e0b' : s.status === 'aprovada' ? '#22c55e' : '#ef4444' }}>{s.status.toUpperCase()}</span></span>{s.status === 'pendente' && (<span><button onClick={() => aprovarSolicitacao(s.id)} style={{ background: '#22c55e', color: '#fff', border: 'none', padding: '6px 12px', borderRadius: 6, cursor: 'pointer', marginRight: 6 }}>Aprovar</button><button onClick={() => rejeitarSolicitacao(s.id)} style={{ background: '#ef4444', color: '#fff', border: 'none', padding: '6px 12px', borderRadius: 6, cursor: 'pointer' }}>Rejeitar</button></span>)}</li>))}</ul>}
+            <p style={{ textAlign: 'center' }}><button onClick={carregarSolicitacoes} style={{ background: '#8b5cf6', color: '#fff', border: 'none', padding: '8px 14px', borderRadius: 8, cursor: 'pointer' }}>Atualizar solicitações</button></p>
+          </div>
+
           <div style={{ background: '#2e303a', padding: 16, borderRadius: 12, margin: '20px 0' }}>
             <h2 style={{ textAlign: 'center', marginTop: 0 }}>📣 Leads - {leads.length}</h2>
             {leads.length === 0 ? <p style={{ textAlign: 'center', color: '#9ca3af' }}>Nenhum lead ainda.</p> : <ul style={{ padding: 0 }}>{leads.map(l => (<li key={l.id} style={{ background: '#1f2028', padding: 12, borderRadius: 10, marginBottom: 10, listStyle: 'none', display: 'flex', justifyContent: 'space-between' }}><span><b>{l.nome}</b> - {l.whatsapp}<br /><span style={{ color: '#f9a8d4' }}>{l.precisa}</span></span><button onClick={() => apagarLead(l.id, l.nome)} style={{ background: '#ef4444', color: '#fff', border: 'none', padding: '6px 10px', borderRadius: 6, cursor: 'pointer' }}>Já atendi</button></li>))}</ul>}
@@ -342,7 +485,63 @@ export default function App() {
       {aba === 'perfil-compras' && (
         <div><h2 style={{ textAlign: 'center' }}>Perfil Compras</h2><p style={{ textAlign: 'center', color: '#9ca3af', fontSize: 13 }}>Aqui voce so ve. Quem edita e so o admin.</p><div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', justifyContent: 'center' }}><div style={{ background: '#1f2028', padding: 24, borderRadius: 12, width: 320, textAlign: 'center' }}><img src={perfil?.foto || fotoPerfil || '/desenho.webp'} alt="Foto" style={{ width: 120, height: 120, borderRadius: '50%', objectFit: 'cover', border: '3px solid #8b5cf6' }} /><h3>{nomeLogado}</h3><p style={{ color: '#c4b5fd', fontWeight: 700 }}>{cargoPerfil || 'Compras'}</p>{bioPerfil && <p>{bioPerfil}</p>}{instaPerfil && <p>{instaPerfil}</p>}{whatsPerfil && <p>{whatsPerfil}</p>}</div><div style={{ background: '#2e303a', padding: 20, borderRadius: 12, flex: 1, minWidth: 280 }}><h3>Minhas informacoes - Compras</h3><p><b>Nome:</b> {pessoaLogada?.nome || nomeLogado}</p><p><b>Email:</b> {pessoaLogada?.email || '-'}</p><p><b>Telefone:</b> {pessoaLogada?.telefone || '-'}</p><p><b>Setor:</b> Compras</p><p><b>Usuario:</b> @{pessoaLogada?.usuario || usuario}</p></div></div></div>
       )}
-      {aba === 'compras' && <ListaSetor lista={pessoasCompras} titulo="Setor de Compras" />}
+
+      {/* ===== ABA COMPRAS ===== */}
+      {aba === 'compras' && (
+        <div>
+          <h2 style={{ textAlign: 'center' }}>Compras - Atacado</h2>
+          <p style={{ textAlign: 'center', color: '#9ca3af' }}>Manaus / AM - só empresas daqui</p>
+          <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginBottom: 16 }}>
+            <div style={{ background: '#1f2028', padding: 16, borderRadius: 12, flex: 1, minWidth: 220, textAlign: 'center', border: '1px solid #22c55e' }}>
+              <div style={{ fontSize: 26 }}>💰</div>
+              <div style={{ fontSize: 22, fontWeight: 800 }}>R$ {resumoCompras.valor_investimento.toFixed(2)}</div>
+              <div style={{ fontSize: 14, fontWeight: 700 }}>Valor para investimento</div>
+              <div style={{ fontSize: 12, color: '#9ca3af' }}>Lucro em cima de cada venda feita em Vendas<br />(Venda - Atacado) x Qtd vendida</div>
+            </div>
+            <div style={{ background: '#1f2028', padding: 16, borderRadius: 12, flex: 1, minWidth: 220, textAlign: 'center', border: '1px solid #3b82f6' }}>
+              <div style={{ fontSize: 26 }}>📈</div>
+              <div style={{ fontSize: 22, fontWeight: 800 }}>R$ {resumoCompras.faturamento_total.toFixed(2)}</div>
+              <div style={{ fontSize: 14, fontWeight: 700 }}>Faturamento total (lucro)</div>
+              <div style={{ fontSize: 12, color: '#9ca3af' }}>Só a margem: (Venda - Atacado) x Qtd vendida</div>
+            </div>
+          </div>
+          {Object.keys(empresasCompras).length === 0
+            ? <p style={{ textAlign: 'center', color: '#9ca3af' }}>Nenhuma empresa em Manaus/AM ainda.</p>
+            : <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', justifyContent: 'center' }}>
+              {Object.entries(empresasCompras).map(([empresa, itens]) => (
+                <div key={empresa} style={{ background: '#1f2028', padding: 16, borderRadius: 12, width: 320, border: '1px solid #8b5cf6' }}>
+                  <h3 style={{ marginTop: 0 }}>{empresa}</h3>
+                  <p style={{ color: '#c4b5fd', fontSize: 13 }}>{itens[0].bairro} - {itens[0].cidade}/{itens[0].estado} - {itens[0].telefone}</p>
+                  {itens.map((f) => {
+                    const precoVenda = precoVendaPorProduto[f.produto_id] || 0
+                    const economia = precoVenda - Number(f.preco_atacado)
+                    return (
+                      <div key={`${f.fornecedor_id}-${f.produto_id}`} style={{ background: '#2e303a', padding: 12, borderRadius: 10, marginBottom: 10 }}>
+                        <b>{f.produto_nome}</b>
+                        <p style={{ margin: '6px 0', fontSize: 13 }}>
+                          Venda: <b>R$ {precoVenda.toFixed(2)}</b> | Atacado: <b>R$ {Number(f.preco_atacado).toFixed(2)}</b><br />
+                          <span style={{ color: '#22c55e', fontWeight: 700 }}>Você economiza R$ {economia.toFixed(2)} por unidade</span><br />
+                          Mínimo: <b>{f.quantidade_minima} unid.</b> | Prazo: {f.prazo_entrega_dias} dias
+                        </p>
+                        <p style={{ fontSize: 16, fontWeight: 800, color: '#22c55e', margin: '6px 0 2px 0' }}>Total do lote mínimo: R$ {Number(f.valor_total).toFixed(2)}</p>
+                        <p style={{ fontSize: 12, color: '#9ca3af', margin: '0 0 8px 0' }}>{f.quantidade_minima} unid. x R$ {Number(f.preco_atacado).toFixed(2)}</p>
+                        <button onClick={() => solicitarCompra(f)} style={{ background: '#22c55e', color: '#fff', border: 'none', padding: '8px 14px', borderRadius: 8, cursor: 'pointer', width: '100%', fontWeight: 700 }}>
+                          {pedidoEnviado === `${empresa}-${f.produto_id}` ? 'Pedido enviado ✓' : 'Comprar'}
+                        </button>
+                      </div>
+                    )
+                  })}
+                </div>
+              ))}
+            </div>
+          }
+        </div>
+      )}
+
+      {aba === 'anuncio-compras' && (
+        <p style={{ textAlign: 'center', color: '#9ca3af' }}>Anúncio Compras removido</p>
+      )}
+
       {(tipoUsuario === 'admin' || tipoUsuario === 'vendas') && aba === 'vendas' && (
         <div>
           <h2 style={{ textAlign: 'center' }}>💰 Dashboard Vendas</h2>

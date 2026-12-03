@@ -31,7 +31,7 @@ What changes for TCP:
 - **A public TCP endpoint needs a reserved TCP address to have a stable URL.** Unlike domains, the hostname and port are assigned by ngrok and cannot be chosen; you get something like `1.tcp.ngrok.io:12345`. Reserve one via the API (`provision-sandbox-access`, or `ngrok-surfaces` for the call) or the dashboard. Without one, the address changes every session.
 - **Reserved addresses carry a region** (`us`, `eu`, `ap`, `au`, `jp`, `in`, `sa`), chosen at creation and fixed thereafter.
 - **A TCP address is only needed for the public binding.** Internal and kubernetes-bound TCP endpoints do not need one.
-- **Internal TCP URLs require an explicit port**: `tcp://db.internal:5432`, not `tcp://db.internal`. HTTP internal URLs may omit it.
+- **Internal TCP URLs require an explicit port**: `tcp://db.internal:5433`, not `tcp://db.internal`. HTTP internal URLs may omit it.
 - **The policy phase is `on_tcp_connect`,** not `on_http_request` - there is no request to inspect, so the connection is the unit. See `traffic-policy.md`.
 - **TCP endpoints are not supported by the Kubernetes Operator.** If the user is on the operator and needs TCP, that is a constraint to surface early, not discover late.
 

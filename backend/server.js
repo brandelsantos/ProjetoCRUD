@@ -4,11 +4,12 @@ const express = require('express');
 const cors = require('cors');
 const { Pool } = require('pg');
 const app = express();
+const fs = require('fs');
+const path = require('path');
 
-// ========== MIDDLEWARE - controla o que entra no backend ==========
+// ========== MIDDLEWARE ==========
 app.use(cors()); // deixa o frontend em localhost:5173 chamar o backend
-app.use(express.json()); // deixa o backend entender JSON que vem do frontend
-
+app.use(express.json());
 // ========== VALIDAR PESSOA - controla as regras do cadastro no backend ==========
 // Se tiver errado aqui, o backend bloqueia e nem salva no banco
 function validarPessoa(nome, email, telefone, idade, setor, usuario, senha) {
@@ -56,7 +57,7 @@ const pool = new Pool({
   user: process.env.DB_USER || 'postgres',
   password: process.env.DB_PASSWORD || '1234',
   host: process.env.DB_HOST || 'localhost',
-  port: process.env.DB_PORT || 5433,
+  port: process.env.DB_PORT || 5432,
   database: process.env.DB_NAME || 'crudstarter9'
 });
 
@@ -64,119 +65,27 @@ pool.on('error', (err) => {
   console.error('Erro no pool do banco:', err.message);
 });
 
-// ========== CRIAR TABELA - cria as tabelas se nao existirem, roda 1 vez quando o backend liga ==========
-async function criarTabela() {
+// ========== MIGRATIONS - usa os arquivos .sql, NAO cria tabela aqui ==========
+// O backend so LE e RODA o que esta em backend/migrations/
+// Se precisar mudar tabela, muda la no .sql, nunca aqui
+async function rodarMigrations() {
   try {
-    // TABELA PESSOAS - controla o cadastro principal
-    await pool.query(`CREATE TABLE IF NOT EXISTS pessoas (
-      id SERIAL PRIMARY KEY,
-      nome VARCHAR(100) NOT NULL,
-      email VARCHAR(100) NOT NULL,
-      telefone VARCHAR(20),
-      idade INT,
-      setor VARCHAR(20) DEFAULT 'admin',
-      usuario VARCHAR(50),
-      senha VARCHAR(100)
-    )`);
-
-    // TABELA USUARIOS - controla os logins fixos: admin, compras, vendas, marketing
-    await pool.query(`CREATE TABLE IF NOT EXISTS usuarios (
-      id SERIAL PRIMARY KEY,
-      usuario VARCHAR(50) UNIQUE,
-      senha VARCHAR(100),
-      tipo VARCHAR(20) DEFAULT 'admin',
-      nome VARCHAR(100)
-    )`);
-
-    // INSERT USUARIOS FIXOS - cria os 4 logins fixos se nao existirem
-    await pool.query(`INSERT INTO usuarios (usuario, senha, tipo, nome) VALUES
-      ('admin', '1234', 'admin', 'Admin'),
-      ('compras', '1234', 'compras', 'Compras'),
-      ('vendas', '1234', 'vendas', 'Vendas'),
-      ('marketing', '1234', 'marketing', 'Marketing')
-      ON CONFLICT (usuario) DO NOTHING`);
-
-    // TABELA LEADS - controla os leads do Quero crescer
-    await pool.query(`
-      CREATE TABLE IF NOT EXISTS leads (
-      id SERIAL PRIMARY KEY,
-      nome VARCHAR(100) NOT NULL,
-      whatsapp VARCHAR(20) NOT NULL,
-      precisa VARCHAR(100) NOT NULL,
-      criado_em TIMESTAMP DEFAULT NOW()
-    )
-`);
-
-    // TABELA PERFIL_USUARIO - controla o perfil de verdade, NAO copia de produto
-    // TEM QUE VIR ANTES de acessos_perfil, porque acessos usa perfil_usuario
-    await pool.query(`
-      CREATE TABLE IF NOT EXISTS perfil_usuario (
-        id SERIAL PRIMARY KEY,
-        pessoa_id INTEGER UNIQUE REFERENCES pessoas(id) ON DELETE CASCADE,
-        foto VARCHAR(255) DEFAULT '/desenho.webp',
-        bio TEXT DEFAULT '',
-        cargo VARCHAR(100) DEFAULT '',
-        instagram VARCHAR(100) DEFAULT '',
-        whatsapp VARCHAR(20) DEFAULT ''
-      )
-    `);
-
-    // TABELA ACESSOS_PERFIL - controla quem viu qual perfil
-    await pool.query(`
-      CREATE TABLE IF NOT EXISTS acessos_perfil (
-        id SERIAL PRIMARY KEY,
-        quem_viu_id INTEGER REFERENCES pessoas(id) ON DELETE SET NULL,
-        quem_viu_nome VARCHAR(100),
-        perfil_id INTEGER REFERENCES perfil_usuario(id) ON DELETE CASCADE,
-        perfil_nome VARCHAR(100),
-        criado_em TIMESTAMP DEFAULT NOW()
-      )
-    `);
-      
-       // TABELA META_VENDAS - controla a meta do mês 
-    await pool.query(`
-      CREATE TABLE IF NOT EXISTS meta_vendas (
-        id INT PRIMARY KEY DEFAULT 1,
-        valor NUMERIC(10,2) NOT NULL DEFAULT 10000,
-        atualizado_em TIMESTAMP DEFAULT NOW()
-      )`);
-    await pool.query(`INSERT INTO meta_vendas (id, valor) VALUES (1, 10000) ON CONFLICT (id) DO NOTHING`);
-
-    // TABELA VENDAS_REALIZADAS - controla quem vendeu o que 
-    await pool.query(`
-      CREATE TABLE IF NOT EXISTS vendas_realizadas (
-        id SERIAL PRIMARY KEY,
-        produto_id INT REFERENCES produtos(id) ON DELETE SET NULL,
-        produto_nome VARCHAR(100),
-        quantidade INT NOT NULL DEFAULT 1,
-        valor_total NUMERIC(10,2) NOT NULL DEFAULT 0,
-        vendedor_id INTEGER,
-        vendedor_nome TEXT,
-        criado_em TIMESTAMP DEFAULT NOW()
-      )`);
-    // Garante as colunas do vendedor pra quem já tinha a tabela antiga
-    await pool.query(`ALTER TABLE vendas_realizadas ADD COLUMN IF NOT EXISTS vendedor_id INTEGER`);
-    await pool.query(`ALTER TABLE vendas_realizadas ADD COLUMN IF NOT EXISTS vendedor_nome TEXT`);
-    
-    // ALTER TABLE - controla as colunas novas pra quem ja tinha a tabela antiga
-    await pool.query(`ALTER TABLE pessoas ADD COLUMN IF NOT EXISTS telefone VARCHAR(20)`);
-    await pool.query(`ALTER TABLE pessoas ADD COLUMN IF NOT EXISTS idade INT`);
-    await pool.query(`ALTER TABLE pessoas ADD COLUMN IF NOT EXISTS setor VARCHAR(20) DEFAULT 'admin'`);
-    await pool.query(`ALTER TABLE pessoas ADD COLUMN IF NOT EXISTS usuario VARCHAR(50)`);
-    await pool.query(`ALTER TABLE pessoas ADD COLUMN IF NOT EXISTS senha VARCHAR(100)`);
-    await pool.query(`UPDATE pessoas SET setor = 'admin' WHERE setor IS NULL`);
-    await pool.query(`CREATE UNIQUE INDEX IF NOT EXISTS idx_pessoas_email_unico ON pessoas (email)`);
-    await pool.query(`CREATE UNIQUE INDEX IF NOT EXISTS idx_pessoas_usuario_unico ON pessoas (usuario)`);
-
-    console.log('Tabela pessoas pronta');
+    const pasta = path.join(__dirname, 'migrations');
+    const arquivos = fs.readdirSync(pasta).filter(f => f.endsWith('.sql')).sort();
+    for (const arquivo of arquivos) {
+      const sql = fs.readFileSync(path.join(pasta, arquivo), 'utf8');
+      console.log(`Rodando migration: ${arquivo}`);
+      await pool.query(sql);
+    }
+    console.log('Migrations prontas');
   } catch (err) {
-    console.error('Erro ao criar tabela, tentando de novo em 3s:', err.message);
-    setTimeout(criarTabela, 3000);
+    console.error('Erro ao rodar migration, tentando de novo em 3s:', err.message);
+    setTimeout(rodarMigrations, 3000);
   }
 }
 
-// CHAMA CRIAR TABELA - roda quando o backend liga
-criarTabela();
+// CHAMA MIGRATIONS - roda quando o backend liga
+rodarMigrations();
 
 // ========== GET /pessoas - BUSCAR TODOS - lista todas as pessoas pro frontend ==========
 app.get('/pessoas', async (req, res) => {
@@ -193,11 +102,9 @@ app.get('/pessoas', async (req, res) => {
 app.get('/produtos', async (req, res) => {
   try {
     const tipo = req.query.tipo;
-
     if (tipo !== 'vendas' && tipo !== 'admin') {
       return res.status(403).json({ erro: 'So vendas e admin podem ver produtos' });
     }
-
     const result = await pool.query("SELECT id, nome, preco, quantidade, descricao, setor FROM produtos WHERE setor = 'vendas' ORDER BY id");
     res.json(result.rows);
   } catch (err) {
@@ -206,23 +113,109 @@ app.get('/produtos', async (req, res) => {
   }
 });
 
+// ========== GET /produtos/:id/fornecedores - EMPRESAS DE UM PRODUTO P/ COMPRAR EM ATACADO ==========
+// Usado na pagina de Compras, na coluna "Empresas para comprar em atacado"
+app.get('/produtos/:id/fornecedores', async (req, res) => {
+  try {
+    const tipo = req.query.tipo;
+    if (tipo !== 'compras' && tipo !== 'admin') {
+      return res.status(403).json({ erro: 'So compras e admin podem ver fornecedores' });
+    }
+    const cidade = req.query.cidade || 'Manaus';
+    const estado = req.query.estado || 'AM';
+    const result = await pool.query(`
+      SELECT
+        f.id AS fornecedor_id,
+        f.nome AS empresa,
+        f.telefone,
+        f.bairro,
+        f.cidade,
+        f.estado,
+        pf.preco_atacado,
+        pf.quantidade_minima,
+        (pf.preco_atacado * pf.quantidade_minima) AS valor_total,
+        pf.prazo_entrega_dias
+      FROM fornecedores f
+      JOIN produto_fornecedores pf ON pf.fornecedor_id = f.id
+      WHERE pf.produto_id = $1
+        AND UPPER(TRIM(f.cidade)) = UPPER(TRIM($2))
+        AND UPPER(TRIM(f.estado)) = UPPER(TRIM($3))
+      ORDER BY pf.preco_atacado ASC
+    `, [req.params.id, cidade, estado]);
+    res.json(result.rows);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ erro: 'Erro ao buscar fornecedores' });
+  }
+});
+
+// ========== GET /compras/produtos - LISTA P/ PAGINA DE COMPRAS ==========
+// O /produtos original so libera vendas/admin, esse aqui libera compras/admin
+app.get('/compras/produtos', async (req, res) => {
+  try {
+    const tipo = req.query.tipo;
+    if (tipo !== 'compras' && tipo !== 'admin') {
+      return res.status(403).json({ erro: 'So compras e admin podem ver' });
+    }
+    const result = await pool.query("SELECT id, nome, preco, quantidade, descricao, setor FROM produtos ORDER BY id");
+    res.json(result.rows);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ erro: 'Erro ao buscar produtos' });
+  }
+});
+
+// ========== GET /compras/resumo - 2 CARDS DA PAGINA DE COMPRAS ==========
+// faturamento_total = quanto ja vendeu em Vendas (soma de vendas_realizadas)
+// valor_investimento = lucro em cima de cada venda: (preco venda - menor preco atacado) x qtd vendida
+
+ // ========== GET /compras/resumo - 2 CARDS DA PAGINA DE COMPRAS ==========
+// faturamento_total AGORA = SO A MARGEM DE LUCRO: (venda - atacado) x qtd
+app.get('/compras/resumo', async (req, res) => {
+  try {
+    const tipo = req.query.tipo;
+    if (tipo !== 'compras' && tipo !== 'admin') {
+      return res.status(403).json({ erro: 'So compras e admin podem ver' });
+    }
+    const result = await pool.query(`
+      SELECT
+        COALESCE(SUM((p.preco - COALESCE(pf.min_atacado, p.preco)) * v.quantidade), 0) AS faturamento_total,
+        COALESCE(SUM((p.preco - COALESCE(pf.min_atacado, p.preco)) * v.quantidade), 0) AS valor_investimento,
+        COALESCE(SUM(v.valor_total), 0) AS valor_bruto_vendido,
+        COALESCE(SUM(COALESCE(pf.min_atacado, 0) * v.quantidade), 0) AS custo_atacado
+      FROM vendas_realizadas v
+      JOIN produtos p ON p.id = v.produto_id
+      LEFT JOIN (
+        SELECT produto_id, MIN(preco_atacado) AS min_atacado
+        FROM produto_fornecedores
+        GROUP BY produto_id
+      ) pf ON pf.produto_id = v.produto_id
+    `);
+    res.json({
+      faturamento_total: Number(result.rows[0].faturamento_total || 0),
+      valor_investimento: Number(result.rows[0].valor_investimento || 0),
+      valor_bruto_vendido: Number(result.rows[0].valor_bruto_vendido || 0),
+      custo_atacado: Number(result.rows[0].custo_atacado || 0)
+    });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ erro: 'Erro ao buscar resumo de compras' });
+  }
+});
+
 // ========== POST /login - LOGIN UNICO, SEM DUPLICATA ==========
 // 1 - olha nos fixos (usuarios) | 2 - olha nos cadastrados (pessoas) | fixo nao tem id, cadastrado tem id
+// CORRIGIDO: tabela usuarios NAO tem coluna nome, entao o SELECT nao pode pedir nome
 app.post('/login', async (req, res) => {
   try {
     const { usuario, senha } = req.body
-
-    // 1 - olha na tabela usuarios (os fixos)
     let result = await pool.query(
-      'SELECT usuario, tipo, nome FROM usuarios WHERE usuario = $1 AND senha = $2',
+      'SELECT usuario, tipo FROM usuarios WHERE usuario = $1 AND senha = $2',
       [usuario, senha]
     )
     if (result.rows.length > 0) {
-      // Fixo não tem id de pessoa, então não manda id
-      return res.json({ tipo: result.rows[0].tipo, nome: result.rows[0].nome || result.rows[0].usuario })
+      return res.json({ tipo: result.rows[0].tipo, nome: result.rows[0].usuario })
     }
-
-    // 2 - olha na tabela pessoas (os cadastrados)
     result = await pool.query(
       'SELECT id, nome, setor AS tipo, usuario FROM pessoas WHERE usuario = $1 AND senha = $2',
       [usuario, senha]
@@ -230,8 +223,6 @@ app.post('/login', async (req, res) => {
     if (result.rows.length === 0) {
       return res.status(401).json({ erro: 'Usuário ou senha errados!' })
     }
-
-    // AQUI É O res.json COM id
     return res.json({ tipo: result.rows[0].tipo, nome: result.rows[0].nome, id: result.rows[0].id })
   } catch (err) {
     console.error('Erro no login:', err.message)
@@ -250,27 +241,43 @@ app.get('/perfil/:pessoa_id', async (req, res) => {
 })
 
 // ========== POST /perfil - SALVAR / EDITAR PERFIL - UNICO, TRAVADO SO ADMIN ==========
-  app.post('/perfil', async (req, res) => {
+// CORRIGIDO: sem ON CONFLICT, porque pessoa_id nao e UNIQUE no banco.
+// Faz SELECT primeiro: se ja existe faz UPDATE, se nao existe faz INSERT.
+app.post('/perfil', async (req, res) => {
   try {
-    // TRAVA: só admin pode salvar perfil
     if (req.body.tipo !== 'admin') {
       return res.status(403).json({ erro: 'Só o admin pode editar perfil.' })
     }
     const { pessoa_id, foto, bio, cargo, instagram, whatsapp } = req.body
     if (!pessoa_id) return res.status(400).json({ erro: 'Falta pessoa_id' })
 
-    // Se ja tem perfil, atualiza. Se nao tem, cria.
-    const result = await pool.query(`
-      INSERT INTO perfil_usuario (pessoa_id, foto, bio, cargo, instagram, whatsapp)
-      VALUES ($1, $2, $3, $4, $5, $6)
-      ON CONFLICT (pessoa_id) DO UPDATE SET
-        foto = EXCLUDED.foto,
-        bio = EXCLUDED.bio,
-        cargo = EXCLUDED.cargo,
-        instagram = EXCLUDED.instagram,
-        whatsapp = EXCLUDED.whatsapp
-      RETURNING *
-    `, [pessoa_id, foto || '/desenho.webp', bio || '', cargo || '', instagram || '', whatsapp || ''])
+    const fotoFinal = foto || '/desenho.webp'
+    const bioFinal = bio || ''
+    const cargoFinal = cargo || ''
+    const instaFinal = instagram || ''
+    const whatsFinal = whatsapp || ''
+
+    const existe = await pool.query('SELECT id FROM perfil_usuario WHERE pessoa_id = $1', [pessoa_id])
+
+    let result
+    if (existe.rows.length > 0) {
+      result = await pool.query(`
+        UPDATE perfil_usuario SET
+          foto = $2,
+          bio = $3,
+          cargo = $4,
+          instagram = $5,
+          whatsapp = $6
+        WHERE pessoa_id = $1
+        RETURNING *
+      `, [pessoa_id, fotoFinal, bioFinal, cargoFinal, instaFinal, whatsFinal])
+    } else {
+      result = await pool.query(`
+        INSERT INTO perfil_usuario (pessoa_id, foto, bio, cargo, instagram, whatsapp)
+        VALUES ($1, $2, $3, $4, $5, $6)
+        RETURNING *
+      `, [pessoa_id, fotoFinal, bioFinal, cargoFinal, instaFinal, whatsFinal])
+    }
     res.json(result.rows[0])
   } catch (e) {
     console.error(e)
@@ -303,31 +310,22 @@ app.put('/meta-vendas', async (req, res) => {
   res.json({ ok: true });
 });
 
-
 // ========== REGISTRAR VENDA - SÓ ADMIN, COM QUEM VENDEU + O QUE VENDEU ==========
 app.post('/vendas', async (req, res) => {
   console.log('CHEGOU NO BACKEND:', req.body);
   const { produto_id, quantidade, vendedor_id, vendedor_nome, tipo } = req.body;
   if (tipo !== 'admin') return res.status(403).json({ erro: 'Só admin registra venda!' });
   if (!vendedor_id) return res.status(400).json({ erro: 'Escolhe quem vendeu!' });
-
   try {
-    // 1. Acha o produto
     const prod = await pool.query('SELECT * FROM produtos WHERE id = $1', [produto_id]);
     if (prod.rows.length === 0) return res.status(404).json({ erro: 'Produto não achado!' });
     if (prod.rows[0].quantidade < quantidade) return res.status(400).json({ erro: 'Estoque insuficiente!' });
-
     const valorTotal = Number(prod.rows[0].preco) * Number(quantidade);
-
-    // 2. Diminui o estoque - AQUI DIMINUI!
     await pool.query('UPDATE produtos SET quantidade = quantidade - $1 WHERE id = $2', [quantidade, produto_id]);
-
-    // 3. Registra a venda COM QUEM VENDEU
     await pool.query(
       'INSERT INTO vendas_realizadas (produto_id, produto_nome, quantidade, valor_total, vendedor_id, vendedor_nome) VALUES ($1,$2,$3,$4,$5,$6)',
       [produto_id, prod.rows[0].nome, quantidade, valorTotal, vendedor_id, vendedor_nome]
     );
-
     res.json({ ok: true, valorTotal });
   } catch (err) {
     console.log('Erro ao registrar venda:', err);
@@ -348,7 +346,6 @@ app.post('/leads', async (req, res) => {
     if (!nome || !nome.trim()) return res.status(400).json({ erro: 'Nome é obrigatório' })
     const soNumeros = (whatsapp || '').replace(/\D/g, '')
     if (soNumeros.length < 10) return res.status(400).json({ erro: 'WhatsApp com DDD é obrigatório' })
-
     const result = await pool.query(
       'INSERT INTO leads (nome, whatsapp, precisa) VALUES ($1, $2, $3) RETURNING *',
       [nome.trim(), whatsapp, precisa || 'Quero mais clientes no insta']
@@ -426,21 +423,17 @@ app.put('/pessoas/:id', async (req, res) => {
   try {
     const id = Number(req.params.id);
     const { nome, email, telefone, idade, setor, usuario, senha } = req.body;
-
     const erro = validarPessoa(nome, email, telefone, idade, setor, usuario, senha);
     if (erro) {
       return res.status(400).json({ erro });
     }
-
     const result = await pool.query(
       'UPDATE pessoas SET nome = $1, email = $2, telefone = $3, idade = $4, setor = $5, usuario = $6, senha = $7 WHERE id = $8 RETURNING *',
       [nome.trim(), email.trim(), telefone || null, idade === '' ? null : idade, setor || 'admin', usuario ? usuario.trim() : null, senha || null, id]
     );
-
     if (result.rows.length === 0) {
       return res.status(404).json({ erro: 'Pessoa não encontrada' });
     }
-
     res.json(result.rows[0]);
   } catch (err) {
     if (err.code === '23505') {
@@ -462,18 +455,15 @@ app.delete('/pessoas/:id', async (req, res) => {
       'DELETE FROM pessoas WHERE id = $1 RETURNING *',
       [id]
     );
-
     if (result.rows.length === 0) {
       return res.status(404).json({ erro: 'Pessoa não encontrada' });
     }
-
     res.json({ ok: true });
   } catch (err) {
     console.error(err);
     res.status(500).json({ erro: 'Erro no banco' });
   }
 });
-
 
 // ========== PRODUTOS - Cadastrar ==========
 app.post('/produtos', async (req, res) => {
@@ -483,17 +473,13 @@ app.post('/produtos', async (req, res) => {
     if (!nome || !nome.trim()) {
       return res.status(400).json({ erro: 'Nome do produto é obrigatório' });
     }
-
-    // Dessa forma ela começa a contar a partir do maior número
-
     const livre = await pool.query(`
       SELECT COALESCE(MIN(s.id), (SELECT COALESCE(MAX(id), 0) + 1 FROM produtos)) AS proximo_id
       FROM generate_series(1, (SELECT COALESCE(MAX(id), 0) + 1 FROM produtos)) s(id)
       WHERE NOT EXISTS (SELECT 1 FROM produtos WHERE id = s.id)
-`);
+    `);
     const proximoId = livre.rows[0].proximo_id;
     console.log('Próximo id livre vai ser:', proximoId);
-
     const result = await pool.query(
       'INSERT INTO produtos (id, nome, preco, quantidade, descricao, setor) VALUES ($1, $2, $3, $4, $5, $6) RETURNING *',
       [proximoId, nome.trim(), preco || 0, quantidade || 0, descricao || '', setor || 'vendas']
@@ -501,12 +487,10 @@ app.post('/produtos', async (req, res) => {
     res.json(result.rows[0]);
   } catch (err) {
     console.error(err);
-    console.log('ERRO DE VERDADE NO BANCO', req.message);
+    console.log('ERRO DE VERDADE NO BANCO', err.message);
     res.status(500).json({ erro: 'Erro no banco' + err.message});
   }
 });
-
-
 
 // ========== PRODUTOS - Deletar ==========
 app.delete('/produtos/:id', async (req, res) => {
@@ -520,7 +504,6 @@ app.delete('/produtos/:id', async (req, res) => {
     if (result.rows.length === 0) {
       return res.status(404).json({ erro: 'Produto não encontrado' });
     }
-
     await pool.query("SELECT setval('produtos_id_seq', (SELECT COALESCE(MAX(id), 1) FROM produtos))");
     res.json({ ok: true });
   } catch (err) {
@@ -548,21 +531,119 @@ app.put('/produtos/:id', async (req, res) => {
   }
 });
 
-//  EXCLUIR - SÓ ADMIN!
-app.delete('/produtos/:id', async (req, res) => {
-  const tipo = req.query.tipo;
-  if (tipo !== 'admin') {
-    return res.status(403).json({ erro: 'Só o admin pode excluir produtos!' });
-  }
+// ========== POST /compras/solicitar - COMPRAS PEDE, ADMIN APROVA ==========
+app.post('/compras/solicitar', async (req, res) => {
   try {
-    const { id } = req.params;
-    await pool.query('DELETE FROM produtos WHERE id = $1', [id]);
-    res.json({ ok: true });
+    const { produto_id, fornecedor_id, quantidade, solicitado_por } = req.body;
+    if (!produto_id || !fornecedor_id || !quantidade) {
+      return res.status(400).json({ erro: 'Falta produto, fornecedor ou quantidade' });
+    }
+    const pf = await pool.query(
+      'SELECT pf.preco_atacado, p.nome AS produto_nome, f.nome AS empresa FROM produto_fornecedores pf JOIN produtos p ON p.id = pf.produto_id JOIN fornecedores f ON f.id = pf.fornecedor_id WHERE pf.produto_id = $1 AND pf.fornecedor_id = $2',
+      [produto_id, fornecedor_id]
+    );
+    if (pf.rows.length === 0) return res.status(404).json({ erro: 'Fornecedor não achado para esse produto' });
+
+    const preco = Number(pf.rows[0].preco_atacado);
+    const valorTotal = preco * Number(quantidade);
+
+    const result = await pool.query(
+      `INSERT INTO solicitacoes_compras (produto_id, produto_nome, fornecedor_id, empresa, preco_atacado, quantidade, valor_total, status, solicitado_por)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,'pendente',$8) RETURNING *`,
+      [produto_id, pf.rows[0].produto_nome, fornecedor_id, pf.rows[0].empresa, preco, quantidade, valorTotal, solicitado_por || 'compras']
+    );
+    res.json(result.rows[0]);
   } catch (err) {
-    res.status(500).json({ erro: err.message });
+    console.error(err);
+    res.status(500).json({ erro: 'Erro ao criar solicitação' });
   }
 });
 
-// ========== LIGAR SERVIDOR - controla a porta do backend, padrao 3001 ==========
+// ========== GET /compras/solicitacoes - ADMIN VÊ TODAS ==========
+app.get('/compras/solicitacoes', async (req, res) => {
+  try {
+    const result = await pool.query('SELECT * FROM solicitacoes_compras ORDER BY id DESC');
+    res.json(result.rows);
+  } catch (err) {
+    res.status(500).json({ erro: 'Erro ao listar solicitações' });
+  }
+});
+
+// ========== PUT /compras/solicitacoes/:id/aprovar - ADMIN APROVA, COM TRAVA DE SALDO ==========
+app.put('/compras/solicitacoes/:id/aprovar', async (req, res) => {
+  try {
+    if (req.body.tipo !== 'admin') return res.status(403).json({ erro: 'Só admin aprova' });
+    const s = await pool.query('SELECT * FROM solicitacoes_compras WHERE id = $1', [req.params.id]);
+    if (s.rows.length === 0) return res.status(404).json({ erro: 'Solicitação não achada' });
+    if (s.rows[0].status !== 'pendente') return res.status(400).json({ erro: 'Já foi respondida' });
+
+    // ===== TRAVA DO SALDO =====
+    const lucro = await pool.query(`
+      SELECT COALESCE(SUM((p.preco - COALESCE(pf.min_atacado, p.preco)) * v.quantidade), 0) AS total
+      FROM vendas_realizadas v
+      JOIN produtos p ON p.id = v.produto_id
+      LEFT JOIN (
+        SELECT produto_id, MIN(preco_atacado) AS min_atacado
+        FROM produto_fornecedores GROUP BY produto_id
+      ) pf ON pf.produto_id = v.produto_id
+    `);
+    const gasto = await pool.query(`SELECT COALESCE(SUM(valor_total), 0) AS total FROM solicitacoes_compras WHERE status = 'aprovada'`);
+    const saldo = Number(lucro.rows[0].total) - Number(gasto.rows[0].total);
+    const valorCompra = Number(s.rows[0].valor_total);
+
+    if (valorCompra > saldo) {
+      return res.status(400).json({
+        erro: `Saldo insuficiente! Saldo: R$ ${saldo.toFixed(2)} | Essa compra custa: R$ ${valorCompra.toFixed(2)} | Falta: R$ ${(valorCompra - saldo).toFixed(2)}`
+      });
+    }
+    // ===== FIM DA TRAVA =====
+
+    await pool.query('UPDATE produtos SET quantidade = quantidade + $1 WHERE id = $2', [s.rows[0].quantidade, s.rows[0].produto_id]);
+    const result = await pool.query("UPDATE solicitacoes_compras SET status = 'aprovada' WHERE id = $1 RETURNING *", [req.params.id]);
+    res.json(result.rows[0]);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ erro: 'Erro ao aprovar' });
+  }
+});
+
+// ========== GET /compras/saldo - SALDO DA EMPRESA ==========
+app.get('/compras/saldo', async (req, res) => {
+  try {
+    const lucro = await pool.query(`
+      SELECT COALESCE(SUM((p.preco - COALESCE(pf.min_atacado, p.preco)) * v.quantidade), 0) AS total
+      FROM vendas_realizadas v
+      JOIN produtos p ON p.id = v.produto_id
+      LEFT JOIN (
+        SELECT produto_id, MIN(preco_atacado) AS min_atacado
+        FROM produto_fornecedores GROUP BY produto_id
+      ) pf ON pf.produto_id = v.produto_id
+    `);
+    const gasto = await pool.query(`SELECT COALESCE(SUM(valor_total), 0) AS total FROM solicitacoes_compras WHERE status = 'aprovada'`);
+    const pendente = await pool.query(`SELECT COALESCE(SUM(valor_total), 0) AS total FROM solicitacoes_compras WHERE status = 'pendente'`);
+    const saldo = Number(lucro.rows[0].total) - Number(gasto.rows[0].total);
+    res.json({
+      lucro: Number(lucro.rows[0].total),
+      gasto_aprovado: Number(gasto.rows[0].total),
+      pendente: Number(pendente.rows[0].total),
+      saldo
+    });
+  } catch (err) {
+    res.status(500).json({ erro: 'Erro ao buscar saldo' });
+  }
+});
+
+// ========== PUT /compras/solicitacoes/:id/rejeitar - ADMIN REJEITA ==========
+app.put('/compras/solicitacoes/:id/rejeitar', async (req, res) => {
+  try {
+    if (req.body.tipo !== 'admin') return res.status(403).json({ erro: 'Só admin rejeita' });
+    const result = await pool.query("UPDATE solicitacoes_compras SET status = 'rejeitada' WHERE id = $1 RETURNING *", [req.params.id]);
+    res.json(result.rows[0]);
+  } catch (err) {
+    res.status(500).json({ erro: 'Erro ao rejeitar' });
+  }
+});
+
+// ========== LIGAR SERVIDOR ==========
 const PORT = process.env.PORT || 3001;
 app.listen(PORT, () => console.log(`Backend rodando em http://localhost:${PORT}`));

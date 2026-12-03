@@ -35,8 +35,8 @@ spec:
                     - name: POSTGRES_PASSWORD
                       value: "1234"
                   ports:
-                    - name: crudstarte-5432
-                      containerPort: 5432
+                    - name: crudstarte-5433
+                      containerPort: 5433
                   volumeMounts:
                     - name: var-lib-postgresql-data
                       mountPath: /var/lib/postgresql/data

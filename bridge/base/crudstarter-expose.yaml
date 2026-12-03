@@ -13,6 +13,6 @@ spec:
         com.docker.compose.project: projetocrud
         com.docker.compose.service: crudstarter
     ports:
-        - name: crudstarte-5432
-          port: 5432
-          targetPort: crudstarte-5432
+        - name: crudstarte-5433
+          port: 5433
+          targetPort: crudstarte-5433
