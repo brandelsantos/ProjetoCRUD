@@ -147,6 +147,13 @@ ALTER TABLE produtos ADD COLUMN IF NOT EXISTS descricao TEXT DEFAULT '';
 ALTER TABLE produtos ADD COLUMN IF NOT EXISTS setor VARCHAR(20) DEFAULT 'vendas';
 ALTER TABLE produtos ADD COLUMN IF NOT EXISTS criado_em TIMESTAMPTZ DEFAULT now();
 
+-- 002: pessoa pode ter mais de 1 setor (checkbox)
+ALTER TABLE pessoas ADD COLUMN IF NOT EXISTS setores TEXT[] DEFAULT ARRAY['admin'];
+
+
+UPDATE pessoas SET setores = ARRAY[setor] WHERE setores IS NULL OR array_length(setores, 1) IS NULL;
+UPDATE pessoas SET setores = ARRAY['admin'] WHERE setor = 'admin' AND (setores IS NULL OR array_length(setores, 1) IS NULL);
+
 INSERT INTO produtos (nome, preco, quantidade, descricao, setor) VALUES
   ('Tecpix', 299.90, 50, 'Camera mais vendida do mercado!', 'vendas'),
   ('Caneta', 2.99, 50, 'Caneta esferografica', 'vendas'),
@@ -159,7 +166,8 @@ INSERT INTO usuarios (usuario, senha, tipo) VALUES
   ('admin', '1234', 'admin'),
   ('compras', '1234', 'compras'),
   ('vendas', '1234', 'vendas'),
-  ('marketing', '1234', 'marketing')
+  ('marketing', '1234', 'marketing'),
+  ('coordenador', '1234', 'coordenador')
 ON CONFLICT (usuario) DO NOTHING;
 
 INSERT INTO fornecedores (nome, telefone, bairro, cidade, estado)
