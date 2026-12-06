@@ -79,7 +79,7 @@ function ConteudoCoordenador({ aba, nome, telefone, bairro, cidade, estado, prod
   return (
     <div>
       <h2 style={{ textAlign: 'center' }}>🧑💼 Coordenador - Cadastrar Fornecedor</h2>
-      <p style={{ textAlign: 'center', color: '#9ca3af' }}>Você só cadastra fornecedor. Quem compra é Compras, quem aprova é Admin.</p>
+      <p style={{ textAlign: 'center', color: '#9ca3af' }}>Envio de cadastro de fornecedores</p>
       <div style={{ background: '#1f2028', padding: 16, borderRadius: 12, marginBottom: 16 }}>
         <h3 style={{ textAlign: 'center', marginTop: 0 }}>Novo Fornecedor</h3>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
