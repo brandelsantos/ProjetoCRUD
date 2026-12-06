@@ -391,12 +391,21 @@ app.get('/fornecedores', async (req, res) => {
 app.post('/fornecedores', async (req, res) => {
   try {
     if (req.body.tipo !== 'coordenador' && req.body.tipo !== 'admin') return res.status(403).json({ erro: 'Só coordenador e admin cadastram fornecedor' });
-    const { nome, telefone, bairro, cidade, estado, produto_id, preco_atacado, quantidade_minima, prazo_entrega_dias } = req.body;
+    const { nome, telefone, bairro, cidade, estado, produto_id, produtos, produtos_ids, preco_atacado, quantidade_minima, prazo_entrega_dias } = req.body;
     if (!nome || !nome.trim()) return res.status(400).json({ erro: 'Nome do fornecedor é obrigatório' });
     if (!cidade || !estado) return res.status(400).json({ erro: 'Cidade e estado são obrigatórios' });
     const f = await pool.query('INSERT INTO fornecedores (nome, telefone, bairro, cidade, estado) VALUES ($1,$2,$3,$4,$5) RETURNING *', [nome.trim(), telefone || '', bairro || '', cidade.trim(), estado.trim().toUpperCase()]);
-    if (produto_id && preco_atacado) {
-      await pool.query('INSERT INTO produto_fornecedores (produto_id, fornecedor_id, preco_atacado, quantidade_minima, prazo_entrega_dias) VALUES ($1,$2,$3,$4,$5) ON CONFLICT (produto_id, fornecedor_id) DO UPDATE SET preco_atacado = $3, quantidade_minima = $4, prazo_entrega_dias = $5', [produto_id, f.rows[0].id, Number(preco_atacado), Number(quantidade_minima || 50), Number(prazo_entrega_dias || 180)]);
+    // Multi-produto: se vier lista, salva 1 linha em produto_fornecedores pra cada produto marcado.
+    // Se vier só produto_id antigo, salva 1 linha como antes (compatibilidade).
+    // Multi-produto com preco proprio por produto: produtos = [{ produto_id, preco_atacado }]
+    // Se vier so produtos_ids (antigo), usa o preco unico pra todos. Se vier so produto_id, igual antes.
+    let lista = [];
+    if (Array.isArray(produtos) && produtos.length > 0 && typeof produtos[0] === 'object') lista = produtos.map(x => ({ id: Number(x.produto_id), preco: Number(x.preco_atacado) }));
+    else if (Array.isArray(produtos_ids) && produtos_ids.length > 0) lista = produtos_ids.map(pid => ({ id: Number(pid), preco: Number(preco_atacado) }));
+    else if (produto_id) lista = [{ id: Number(produto_id), preco: Number(preco_atacado) }];
+    for (const item of lista) {
+      if (!item.preco) continue;
+      await pool.query('INSERT INTO produto_fornecedores (produto_id, fornecedor_id, preco_atacado, quantidade_minima, prazo_entrega_dias) VALUES ($1,$2,$3,$4,$5) ON CONFLICT (produto_id, fornecedor_id) DO UPDATE SET preco_atacado = $3, quantidade_minima = $4, prazo_entrega_dias = $5', [item.id, f.rows[0].id, item.preco, Number(quantidade_minima || 50), Number(prazo_entrega_dias || 180)]);
     }
     res.json(f.rows[0]);
   } catch (err) { console.error(err); res.status(500).json({ erro: 'Erro ao cadastrar fornecedor' }); }

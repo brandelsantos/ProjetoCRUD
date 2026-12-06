@@ -69,16 +69,16 @@ function corMensagem(mensagem: string) {
   return mensagem.includes('sucesso') ? '#22c55e' : '#ef4444'
 }
 type ConteudoCoordenadorProps = Readonly<{
-  aba: string; nome: string; telefone: string; bairro: string; cidade: string; estado: string; produtoId: string; preco: string; quantidadeMinima: string; prazo: string; produtos: any[]; fornecedores: any[];
-  setNome: (valor: string) => void; setTelefone: (valor: string) => void; setBairro: (valor: string) => void; setCidade: (valor: string) => void; setEstado: (valor: string) => void; setProdutoId: (valor: string) => void; setPreco: (valor: string) => void; setQuantidadeMinima: (valor: string) => void; setPrazo: (valor: string) => void;
+  aba: string; nome: string; telefone: string; bairro: string; cidade: string; estado: string; produtoIds: string[]; precos: Record<string, string>; preco: string; quantidadeMinima: string; prazo: string; produtos: any[]; fornecedores: any[];
+  setNome: (valor: string) => void; setTelefone: (valor: string) => void; setBairro: (valor: string) => void; setCidade: (valor: string) => void; setEstado: (valor: string) => void; trocarProduto: (id: string) => void; setPrecoProduto: (id: string, valor: string) => void; setPreco: (valor: string) => void; setQuantidadeMinima: (valor: string) => void; setPrazo: (valor: string) => void;
   cadastrarFornecedor: () => void; excluirFornecedor: (id: number, nome: string) => void
 }>
-function ConteudoCoordenador({ aba, nome, telefone, bairro, cidade, estado, produtoId, preco, quantidadeMinima, prazo, produtos, fornecedores, setNome, setTelefone, setBairro, setCidade, setEstado, setProdutoId, setPreco, setQuantidadeMinima, setPrazo, cadastrarFornecedor, excluirFornecedor }: ConteudoCoordenadorProps) {
+function ConteudoCoordenador({ aba, nome, telefone, bairro, cidade, estado, produtoIds, precos, preco, quantidadeMinima, prazo, produtos, fornecedores, setNome, setTelefone, setBairro, setCidade, setEstado, trocarProduto, setPrecoProduto, setPreco, setQuantidadeMinima, setPrazo, cadastrarFornecedor, excluirFornecedor }: ConteudoCoordenadorProps) {
   if (aba !== 'coordenador') return null
   return (
     <div>
       <h2 style={{ textAlign: 'center' }}>🧑💼 Coordenador - Cadastrar Fornecedor</h2>
-      <p style={{ textAlign: 'center', color: '#9ca3af' }}>Você só cadastra fornecedor. Quem compra é Compras, quem aprova é Admin.</p>
+      <p style={{ textAlign: 'center', color: '#9ca3af' }}>Central de cadastro de fornecedores</p>
       <div style={{ background: '#1f2028', padding: 16, borderRadius: 12, marginBottom: 16 }}>
         <h3 style={{ textAlign: 'center', marginTop: 0 }}>Novo Fornecedor</h3>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
@@ -88,12 +88,12 @@ function ConteudoCoordenador({ aba, nome, telefone, bairro, cidade, estado, prod
           <input placeholder="Cidade" value={cidade} onChange={(e) => setCidade(e.target.value)} style={{ width: 120 }} />
           <input placeholder="UF" value={estado} onChange={(e) => setEstado(e.target.value.toUpperCase().slice(0, 2))} style={{ width: 60 }} />
         </div>
+        <div style={{ background: '#16171d', padding: 12, borderRadius: 10, marginTop: 10 }}>
+          <p style={{ margin: '0 0 8px', textAlign: 'center', color: '#e5e7eb', fontWeight: 700 }}>Quais produtos ele vende? (marca 1 ou mais)</p>
+          {produtos.length === 0 ? <p style={{ textAlign: 'center', color: '#9ca3af', margin: 0 }}>Nenhum produto cadastrado ainda.</p> : <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>{produtos.map(prod => { const marcado = produtoIds.includes(String(prod.id)); return (<div key={prod.id} style={{ background: marcado ? '#3a2c10' : '#2e303a', border: marcado ? '2px solid #f59e0b' : '1px solid #4b5563', padding: '10px 12px', borderRadius: 10, minWidth: 220 }}><label style={{ display: 'flex', gap: 8, alignItems: 'center', color: '#fff', cursor: 'pointer', fontSize: 14, fontWeight: 700 }}><input type="checkbox" checked={marcado} onChange={() => trocarProduto(String(prod.id))} style={{ width: 18, height: 18, accentColor: '#f59e0b', cursor: 'pointer' }} />{prod.nome} - Venda R$ {prod.preco}</label>{marcado && (<input placeholder={`Preço atacado R$ p/ ${prod.nome}`} value={precos[String(prod.id)] || ''} onChange={(e) => setPrecoProduto(String(prod.id), e.target.value)} style={{ width: '100%', marginTop: 8, boxSizing: 'border-box' }} />)}</div>) })}</div>}
+          <p style={{ textAlign: 'center', color: '#9ca3af', margin: '8px 0 0', fontSize: 13 }}>{produtoIds.length === 0 ? 'Nenhum produto marcado - vai cadastrar só o fornecedor, sem produto.' : `${produtoIds.length} produto(s) marcado(s) - coloca o preço atacado de cada um dentro do quadradinho dele. Qtd mínima e prazo abaixo valem pra todos.`}</p>
+        </div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center', marginTop: 10 }}>
-          <select value={produtoId} onChange={(e) => setProdutoId(e.target.value)}>
-            <option value="">Qual produto ele vende? (opcional)</option>
-            {produtos.map(p => <option key={p.id} value={p.id}>{p.nome} - Venda R$ {p.preco}</option>)}
-          </select>
-          <input placeholder="Preço atacado R$" value={preco} onChange={(e) => setPreco(e.target.value)} style={{ width: 130 }} />
           <input placeholder="Qtd mínima" value={quantidadeMinima} onChange={(e) => setQuantidadeMinima(e.target.value)} style={{ width: 90 }} />
           <input placeholder="Prazo dias" value={prazo} onChange={(e) => setPrazo(e.target.value)} style={{ width: 90 }} />
           <button onClick={cadastrarFornecedor} style={{ background: '#f59e0b', color: '#fff', border: 'none', padding: '10px 18px', borderRadius: 8, fontWeight: 700, cursor: 'pointer' }}>Cadastrar fornecedor</button>
@@ -181,7 +181,10 @@ export default function App() {
   const [novoFornBairro, setNovoFornBairro] = useState('')
   const [novoFornCidade, setNovoFornCidade] = useState('Manaus')
   const [novoFornEstado, setNovoFornEstado] = useState('AM')
-  const [novoFornProdutoId, setNovoFornProdutoId] = useState('')
+  const [novoFornProdutos, setNovoFornProdutos] = useState<string[]>([])
+  const [novoFornPrecos, setNovoFornPrecos] = useState<Record<string, string>>({})
+  function setPrecoProdutoFornecedor(id: string, valor: string) { setNovoFornPrecos(antes => ({ ...antes, [id]: valor })) }
+  function trocarProdutoFornecedor(id: string) { setNovoFornProdutos(antes => antes.includes(id) ? antes.filter(x => x !== id) : [...antes, id]); setNovoFornPrecos(antes => { if (antes[id] === undefined) return antes; const copia = { ...antes }; delete copia[id]; return copia }) }
   const [novoFornPreco, setNovoFornPreco] = useState('')
   const [novoFornQtdMin, setNovoFornQtdMin] = useState('50')
   const [novoFornPrazo, setNovoFornPrazo] = useState('180')
@@ -208,11 +211,13 @@ export default function App() {
   }
   async function cadastrarFornecedor(): Promise<void> {
     if (!novoFornNome.trim()) { alert('Coloca o nome do fornecedor!'); return }
-    const res = await fetch(`${BASE}/fornecedores`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nome: novoFornNome.trim(), telefone: novoFornTelefone, bairro: novoFornBairro, cidade: novoFornCidade, estado: novoFornEstado, produto_id: novoFornProdutoId ? Number(novoFornProdutoId) : null, preco_atacado: novoFornPreco ? Number(novoFornPreco) : null, quantidade_minima: Number(novoFornQtdMin), prazo_entrega_dias: Number(novoFornPrazo), tipo: tipoUsuario }) })
+    const semPreco = novoFornProdutos.find(id => !novoFornPrecos[id] || Number(novoFornPrecos[id]) <= 0)
+    if (semPreco) { const prod = produtos.find(x => String(x.id) === semPreco); alert(`Coloca o preço atacado de ${prod ? prod.nome : 'um produto marcado'}! Cada produto tem seu preço.`); return }
+    const res = await fetch(`${BASE}/fornecedores`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nome: novoFornNome.trim(), telefone: novoFornTelefone, bairro: novoFornBairro, cidade: novoFornCidade, estado: novoFornEstado, produtos: novoFornProdutos.map(x => ({ produto_id: Number(x), preco_atacado: Number(novoFornPrecos[x] || 0) })), produtos_ids: novoFornProdutos.map(x => Number(x)), produto_id: novoFornProdutos.length > 0 ? Number(novoFornProdutos[0]) : null, preco_atacado: novoFornProdutos.length > 0 ? Number(novoFornPrecos[novoFornProdutos[0]] || 0) : null, quantidade_minima: Number(novoFornQtdMin), prazo_entrega_dias: Number(novoFornPrazo), tipo: tipoUsuario }) })
     const data = await res.json()
     if (!res.ok) { alert(data.erro || 'Erro ao cadastrar'); return }
     alert('Fornecedor cadastrado!')
-    setNovoFornNome(''); setNovoFornTelefone(''); setNovoFornBairro(''); setNovoFornPreco(''); setNovoFornProdutoId('')
+    setNovoFornNome(''); setNovoFornTelefone(''); setNovoFornBairro(''); setNovoFornPreco(''); setNovoFornProdutos([]); setNovoFornPrecos({})
     void carregarFornecedores()
   }
   async function excluirFornecedor(id: number, nome: string): Promise<void> {
@@ -450,7 +455,7 @@ export default function App() {
   }
   return (
     <div style={{ maxWidth: 1100, margin: '0 auto', padding: 20 }}>
-      <ConteudoCoordenador aba={aba} nome={novoFornNome} telefone={novoFornTelefone} bairro={novoFornBairro} cidade={novoFornCidade} estado={novoFornEstado} produtoId={novoFornProdutoId} preco={novoFornPreco} quantidadeMinima={novoFornQtdMin} prazo={novoFornPrazo} produtos={produtos} fornecedores={fornecedores} setNome={setNovoFornNome} setTelefone={setNovoFornTelefone} setBairro={setNovoFornBairro} setCidade={setNovoFornCidade} setEstado={setNovoFornEstado} setProdutoId={setNovoFornProdutoId} setPreco={setNovoFornPreco} setQuantidadeMinima={setNovoFornQtdMin} setPrazo={setNovoFornPrazo} cadastrarFornecedor={cadastrarFornecedor} excluirFornecedor={excluirFornecedor} />
+      <ConteudoCoordenador aba={aba} nome={novoFornNome} telefone={novoFornTelefone} bairro={novoFornBairro} cidade={novoFornCidade} estado={novoFornEstado} produtoIds={novoFornProdutos} precos={novoFornPrecos} preco={novoFornPreco} quantidadeMinima={novoFornQtdMin} prazo={novoFornPrazo} produtos={produtos} fornecedores={fornecedores} setNome={setNovoFornNome} setTelefone={setNovoFornTelefone} setBairro={setNovoFornBairro} setCidade={setNovoFornCidade} setEstado={setNovoFornEstado} trocarProduto={trocarProdutoFornecedor} setPrecoProduto={setPrecoProdutoFornecedor} setPreco={setNovoFornPreco} setQuantidadeMinima={setNovoFornQtdMin} setPrazo={setNovoFornPrazo} cadastrarFornecedor={cadastrarFornecedor} excluirFornecedor={excluirFornecedor} />
       {exibirCabecalho(aba) && (
         <div style={{ textAlign: 'center', marginBottom: 20 }}>
           <img src="/desenho.webp" alt="Meu desenho" className="foto-desenho" />

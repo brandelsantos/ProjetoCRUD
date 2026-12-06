@@ -1,3 +1,7 @@
+@import "tailwindcss";
+
+/* SEU CSS ANTIGO - MANTIDO, NÃO APAGUEI NADA */
+
 .perfil img {
   width: 90px;
   height: 90px;
@@ -19,6 +23,7 @@ body {
 }
 
 :root {
+  color-scheme: dark;
   --bg: #16171d;
   background: #16171d;
 }
@@ -57,15 +62,49 @@ input::placeholder {
 }
 
 button {
-  background: #646cff ;
-  color: #ffffff ;
-  border: none !;
-  padding: 10px 14px ;
-  border-radius: 8px !;
-  font-weight: 600 !;
+  background: #646cff;
+  color: #ffffff !important;
+  border: none !important;
+  padding: 10px 14px !important;
+  border-radius: 8px !important;
+  font-weight: 600 !important;
   cursor: pointer;
 }
 
 button:hover {
   background: #535bf2 !important;
+}
+
+/* SELECTS - mesmo escuro do input, pra lista nao ficar branca */
+select {
+  color-scheme: dark;
+  background: #1f2028 !important;
+  color: #ffffff !important;
+  border: 1px solid #4b5563 !important;
+  padding: 10px !important;
+  border-radius: 8px !important;
+  cursor: pointer;
+}
+
+select:focus {
+  outline: none !important;
+  border-color: #646cff !important;
+}
+
+option {
+  background: #1f2028 !important;
+  color: #ffffff !important;
+  padding: 10px !important;
+}
+
+textarea {
+  background: #1f2028 !important;
+  color: #ffffff !important;
+  border: 1px solid #4b5563 !important;
+  padding: 10px !important;
+  border-radius: 8px !important;
+}
+
+textarea::placeholder {
+  color: #9ca3af !important;
 }
