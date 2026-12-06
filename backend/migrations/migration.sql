@@ -150,6 +150,10 @@ ALTER TABLE produtos ADD COLUMN IF NOT EXISTS criado_em TIMESTAMPTZ DEFAULT now(
 -- 002: pessoa pode ter mais de 1 setor (checkbox)
 ALTER TABLE pessoas ADD COLUMN IF NOT EXISTS setores TEXT[] DEFAULT ARRAY['admin'];
 
+-- Adiciona coluna de foto do produto (link da imagem)
+ALTER TABLE produtos ADD COLUMN IF NOT EXISTS imagem_url TEXT DEFAULT '';
+
+
 
 UPDATE pessoas SET setores = ARRAY[setor] WHERE setores IS NULL OR array_length(setores, 1) IS NULL;
 UPDATE pessoas SET setores = ARRAY['admin'] WHERE setor = 'admin' AND (setores IS NULL OR array_length(setores, 1) IS NULL);

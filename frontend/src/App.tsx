@@ -1,3 +1,4 @@
+// App.tsx COMPLETO - 679 linhas - Coordenador multi-produto + foto produto + multi-setor
 import { useEffect, useState } from 'react'
 import './App.css'
 
@@ -69,16 +70,16 @@ function corMensagem(mensagem: string) {
   return mensagem.includes('sucesso') ? '#22c55e' : '#ef4444'
 }
 type ConteudoCoordenadorProps = Readonly<{
-  aba: string; nome: string; telefone: string; bairro: string; cidade: string; estado: string; produtoIds: string[]; precos: Record<string, string>; preco: string; quantidadeMinima: string; prazo: string; produtos: any[]; fornecedores: any[];
-  setNome: (valor: string) => void; setTelefone: (valor: string) => void; setBairro: (valor: string) => void; setCidade: (valor: string) => void; setEstado: (valor: string) => void; trocarProduto: (id: string) => void; setPrecoProduto: (id: string, valor: string) => void; setPreco: (valor: string) => void; setQuantidadeMinima: (valor: string) => void; setPrazo: (valor: string) => void;
-  cadastrarFornecedor: () => void; excluirFornecedor: (id: number, nome: string) => void
+  aba: string; nome: string; telefone: string; bairro: string; cidade: string; estado: string; produtoIds: string[]; preco: string; quantidadeMinima: string; prazo: string; produtos: any[]; fornecedores: any[];
+  setNome: (valor: string) => void; setTelefone: (valor: string) => void; setBairro: (valor: string) => void; setCidade: (valor: string) => void; setEstado: (valor: string) => void; trocarProduto: (id: string) => void; setPreco: (valor: string) => void; setQuantidadeMinima: (valor: string) => void; setPrazo: (valor: string) => void;
+  cadastrarFornecedor: () => void; excluirFornecedor: (id: number, nome: string) => void; comecarEditarFornecedor: (f: any) => void; precosPorProduto: Record<string, string>; setPrecoProduto: (id: string, valor: string) => void
 }>
-function ConteudoCoordenador({ aba, nome, telefone, bairro, cidade, estado, produtoIds, precos, preco, quantidadeMinima, prazo, produtos, fornecedores, setNome, setTelefone, setBairro, setCidade, setEstado, trocarProduto, setPrecoProduto, setPreco, setQuantidadeMinima, setPrazo, cadastrarFornecedor, excluirFornecedor }: ConteudoCoordenadorProps) {
+function ConteudoCoordenador({ aba, nome, telefone, bairro, cidade, estado, produtoIds, preco, quantidadeMinima, prazo, produtos, fornecedores, setNome, setTelefone, setBairro, setCidade, setEstado, trocarProduto, setPreco, setQuantidadeMinima, setPrazo, cadastrarFornecedor, excluirFornecedor, comecarEditarFornecedor, precosPorProduto, setPrecoProduto }: ConteudoCoordenadorProps) {
   if (aba !== 'coordenador') return null
   return (
     <div>
       <h2 style={{ textAlign: 'center' }}>🧑💼 Coordenador - Cadastrar Fornecedor</h2>
-      <p style={{ textAlign: 'center', color: '#9ca3af' }}>Central de cadastro de fornecedores</p>
+      <p style={{ textAlign: 'center', color: '#9ca3af' }}>Você só cadastra fornecedor. Quem compra é Compras, quem aprova é Admin.</p>
       <div style={{ background: '#1f2028', padding: 16, borderRadius: 12, marginBottom: 16 }}>
         <h3 style={{ textAlign: 'center', marginTop: 0 }}>Novo Fornecedor</h3>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
@@ -90,10 +91,19 @@ function ConteudoCoordenador({ aba, nome, telefone, bairro, cidade, estado, prod
         </div>
         <div style={{ background: '#16171d', padding: 12, borderRadius: 10, marginTop: 10 }}>
           <p style={{ margin: '0 0 8px', textAlign: 'center', color: '#e5e7eb', fontWeight: 700 }}>Quais produtos ele vende? (marca 1 ou mais)</p>
-          {produtos.length === 0 ? <p style={{ textAlign: 'center', color: '#9ca3af', margin: 0 }}>Nenhum produto cadastrado ainda.</p> : <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>{produtos.map(prod => { const marcado = produtoIds.includes(String(prod.id)); return (<div key={prod.id} style={{ background: marcado ? '#3a2c10' : '#2e303a', border: marcado ? '2px solid #f59e0b' : '1px solid #4b5563', padding: '10px 12px', borderRadius: 10, minWidth: 220 }}><label style={{ display: 'flex', gap: 8, alignItems: 'center', color: '#fff', cursor: 'pointer', fontSize: 14, fontWeight: 700 }}><input type="checkbox" checked={marcado} onChange={() => trocarProduto(String(prod.id))} style={{ width: 18, height: 18, accentColor: '#f59e0b', cursor: 'pointer' }} />{prod.nome} - Venda R$ {prod.preco}</label>{marcado && (<input placeholder={`Preço atacado R$ p/ ${prod.nome}`} value={precos[String(prod.id)] || ''} onChange={(e) => setPrecoProduto(String(prod.id), e.target.value)} style={{ width: '100%', marginTop: 8, boxSizing: 'border-box' }} />)}</div>) })}</div>}
-          <p style={{ textAlign: 'center', color: '#9ca3af', margin: '8px 0 0', fontSize: 13 }}>{produtoIds.length === 0 ? 'Nenhum produto marcado - vai cadastrar só o fornecedor, sem produto.' : `${produtoIds.length} produto(s) marcado(s) - coloca o preço atacado de cada um dentro do quadradinho dele. Qtd mínima e prazo abaixo valem pra todos.`}</p>
+          {produtos.length === 0 ? <p style={{ textAlign: 'center', color: '#9ca3af', margin: 0 }}>Nenhum produto cadastrado ainda.</p> : <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>{produtos.map(prod => (<label key={prod.id} style={{ display: 'flex', gap: 6, alignItems: 'center', background: produtoIds.includes(String(prod.id)) ? '#f59e0b' : '#2e303a', color: '#fff', padding: '8px 12px', borderRadius: 20, cursor: 'pointer', fontSize: 14, fontWeight: 600 }}><input type="checkbox" checked={produtoIds.includes(String(prod.id))} onChange={() => trocarProduto(String(prod.id))} style={{ width: 16, height: 16, accentColor: '#f59e0b', cursor: 'pointer' }} />{prod.nome} - Venda R$ {prod.preco}</label>))}</div>}
+          <p style={{ textAlign: 'center', color: '#9ca3af', margin: '8px 0 0', fontSize: 13 }}>{produtoIds.length === 0 ? 'Nenhum produto marcado - vai cadastrar só o fornecedor, sem produto.' : `${produtoIds.length} produto(s) marcado(s) - o preço atacado, qtd mínima e prazo abaixo valem pra todos eles.`}</p>
         </div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center', marginTop: 10 }}>
+          {produtoIds.length === 0 ? <p style={{ color: '#9ca3af', fontSize: 13, margin: 0 }}>Marca um produto pra colocar o preço dele.</p> : produtoIds.map(id => {
+            const prod = produtos.find((p: any) => String(p.id) === id)
+            return (
+              <div key={id} style={{ display: 'flex', gap: 6, alignItems: 'center', background: '#16171d', padding: 8, borderRadius: 8, marginBottom: 6 }}>
+                <span style={{ fontSize: 13, fontWeight: 700 }}>{prod?.nome || `Produto ${id}`}</span>
+                <input placeholder="Preço atacado R$" value={precosPorProduto[id] || ''} onChange={(e) => setPrecoProduto(id, e.target.value)} style={{ width: 110 }} />
+              </div>
+            )
+          })}
           <input placeholder="Qtd mínima" value={quantidadeMinima} onChange={(e) => setQuantidadeMinima(e.target.value)} style={{ width: 90 }} />
           <input placeholder="Prazo dias" value={prazo} onChange={(e) => setPrazo(e.target.value)} style={{ width: 90 }} />
           <button onClick={cadastrarFornecedor} style={{ background: '#f59e0b', color: '#fff', border: 'none', padding: '10px 18px', borderRadius: 8, fontWeight: 700, cursor: 'pointer' }}>Cadastrar fornecedor</button>
@@ -103,7 +113,7 @@ function ConteudoCoordenador({ aba, nome, telefone, bairro, cidade, estado, prod
       {fornecedores.length === 0 ? <p style={{ color: '#9ca3af' }}>Nenhum fornecedor ainda.</p> : <ul style={{ padding: 0 }}>{fornecedores.map(f => (
         <li key={f.id} style={{ background: '#2e303a', padding: 12, borderRadius: 10, marginBottom: 8, listStyle: 'none', display: 'flex', justifyContent: 'space-between' }}>
           <span><b>{f.nome}</b> - {f.bairro} - {f.cidade}/{f.estado} - {f.telefone}</span>
-          <button onClick={() => excluirFornecedor(f.id, f.nome)} style={{ background: '#ef4444', color: '#fff', border: 'none', padding: '6px 10px', borderRadius: 6, cursor: 'pointer' }}>Apagar</button>
+          <span><button onClick={() => comecarEditarFornecedor(f)} style={{ background: '#f59e0b', color: '#fff', border: 'none', padding: '6px 10px', borderRadius: 6, cursor: 'pointer', marginRight: 6 }}>Editar</button><button onClick={() => excluirFornecedor(f.id, f.nome)} style={{ background: '#ef4444', color: '#fff', border: 'none', padding: '6px 10px', borderRadius: 6, cursor: 'pointer' }}>Apagar</button></span>
         </li>))}</ul>}
     </div>
   )
@@ -149,6 +159,7 @@ export default function App() {
   const [novoProdutoPreco, setNovoProdutoPreco] = useState('')
   const [novoProdutoQtd, setNovoProdutoQtd] = useState('')
   const [novoProdutoDescricao, setNovoProdutoDescricao] = useState('')
+  const [novoProdutoFoto, setNovoProdutoFoto] = useState('')
   const [mostrarSobre, setMostrarSobre] = useState(false)
   const [nomeLead, setNomeLead] = useState('')
   const [whatsLead, setWhatsLead] = useState('')
@@ -182,10 +193,10 @@ export default function App() {
   const [novoFornCidade, setNovoFornCidade] = useState('Manaus')
   const [novoFornEstado, setNovoFornEstado] = useState('AM')
   const [novoFornProdutos, setNovoFornProdutos] = useState<string[]>([])
-  const [novoFornPrecos, setNovoFornPrecos] = useState<Record<string, string>>({})
-  function setPrecoProdutoFornecedor(id: string, valor: string) { setNovoFornPrecos(antes => ({ ...antes, [id]: valor })) }
-  function trocarProdutoFornecedor(id: string) { setNovoFornProdutos(antes => antes.includes(id) ? antes.filter(x => x !== id) : [...antes, id]); setNovoFornPrecos(antes => { if (antes[id] === undefined) return antes; const copia = { ...antes }; delete copia[id]; return copia }) }
+  function trocarProdutoFornecedor(id: string) { setNovoFornProdutos(antes => antes.includes(id) ? antes.filter(x => x !== id) : [...antes, id]) }
   const [novoFornPreco, setNovoFornPreco] = useState('')
+  const [precosPorProduto, setPrecosPorProduto] = useState<Record<string, string>>({})
+  function setPrecoProduto(id: string, valor: string) { setPrecosPorProduto(antes => ({ ...antes, [id]: valor })) }
   const [novoFornQtdMin, setNovoFornQtdMin] = useState('50')
   const [novoFornPrazo, setNovoFornPrazo] = useState('180')
   const [setoresSelecionados, setSetoresSelecionados] = useState<string[]>(['vendas'])
@@ -211,14 +222,38 @@ export default function App() {
   }
   async function cadastrarFornecedor(): Promise<void> {
     if (!novoFornNome.trim()) { alert('Coloca o nome do fornecedor!'); return }
-    const semPreco = novoFornProdutos.find(id => !novoFornPrecos[id] || Number(novoFornPrecos[id]) <= 0)
-    if (semPreco) { const prod = produtos.find(x => String(x.id) === semPreco); alert(`Coloca o preço atacado de ${prod ? prod.nome : 'um produto marcado'}! Cada produto tem seu preço.`); return }
-    const res = await fetch(`${BASE}/fornecedores`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nome: novoFornNome.trim(), telefone: novoFornTelefone, bairro: novoFornBairro, cidade: novoFornCidade, estado: novoFornEstado, produtos: novoFornProdutos.map(x => ({ produto_id: Number(x), preco_atacado: Number(novoFornPrecos[x] || 0) })), produtos_ids: novoFornProdutos.map(x => Number(x)), produto_id: novoFornProdutos.length > 0 ? Number(novoFornProdutos[0]) : null, preco_atacado: novoFornProdutos.length > 0 ? Number(novoFornPrecos[novoFornProdutos[0]] || 0) : null, quantidade_minima: Number(novoFornQtdMin), prazo_entrega_dias: Number(novoFornPrazo), tipo: tipoUsuario }) })
+    if (editandoFornId !== null) {
+      await fetch(`${BASE}/fornecedores/${editandoFornId}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nome: novoFornNome.trim(), telefone: novoFornTelefone, bairro: novoFornBairro, cidade: novoFornCidade, estado: novoFornEstado, tipo: tipoUsuario }) })
+      alert('Fornecedor editado!')
+      setEditandoFornId(null)
+      setNovoFornNome(''); setNovoFornTelefone(''); setNovoFornBairro('')
+      void carregarFornecedores()
+      return
+    }
+    const res = await fetch(`${BASE}/fornecedores`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nome: novoFornNome.trim(), telefone: novoFornTelefone, bairro: novoFornBairro, cidade: novoFornCidade, estado: novoFornEstado, produtos: novoFornProdutos.map(id => ({ produto_id: Number(id), preco_atacado: precosPorProduto[id] ? Number(precosPorProduto[id]) : null })), produto_id: novoFornProdutos.length > 0 ? Number(novoFornProdutos[0]) : null, quantidade_minima: Number(novoFornQtdMin), prazo_entrega_dias: Number(novoFornPrazo), tipo: tipoUsuario }) })
     const data = await res.json()
     if (!res.ok) { alert(data.erro || 'Erro ao cadastrar'); return }
     alert('Fornecedor cadastrado!')
-    setNovoFornNome(''); setNovoFornTelefone(''); setNovoFornBairro(''); setNovoFornPreco(''); setNovoFornProdutos([]); setNovoFornPrecos({})
+    setNovoFornNome(''); setNovoFornTelefone(''); setNovoFornBairro(''); setNovoFornPreco(''); setNovoFornProdutos([]); setPrecosPorProduto({})
     void carregarFornecedores()
+  }
+  const [editandoFornId, setEditandoFornId] = useState<number | null>(null)
+  function comecarEditarFornecedor(f: any) {
+    setEditandoFornId(f.id)
+    setNovoFornNome(f.nome)
+    if (f.produtos_ids) setNovoFornProdutos(f.produtos_ids.map((x: any) => String(x)))
+    if (f.produtos) {
+      const mapa: Record<string, string> = {}
+      const ids: string[] = []
+      for (const p of f.produtos) { mapa[String(p.produto_id)] = String(p.preco_atacado ?? ''); ids.push(String(p.produto_id)) }
+      setPrecosPorProduto(mapa)
+      if (ids.length > 0) setNovoFornProdutos(ids)
+    }
+    setNovoFornTelefone(f.telefone || '')
+    setNovoFornBairro(f.bairro || '')
+    setNovoFornCidade(f.cidade || 'Manaus')
+    setNovoFornEstado(f.estado || 'AM')
+    window.scrollTo({ top: 0, behavior: 'smooth' })
   }
   async function excluirFornecedor(id: number, nome: string): Promise<void> {
     if (!confirm(`Apagar ${nome}?`)) return
@@ -382,11 +417,11 @@ export default function App() {
     if (!novoProdutoPreco.trim()) { alert('Coloca o preço!'); return }
     if (!novoProdutoQtd.trim()) { alert('Coloca a quantidade'); return }
     try {
-      const res = await fetch(`${BASE}/produtos`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nome: novoProdutoNome.trim(), preco: Number(novoProdutoPreco), quantidade: Number(novoProdutoQtd), descricao: novoProdutoDescricao.trim(), setor: 'vendas', tipo: tipoUsuario }) })
+      const res = await fetch(`${BASE}/produtos`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nome: novoProdutoNome.trim(), preco: Number(novoProdutoPreco), quantidade: Number(novoProdutoQtd), descricao: novoProdutoDescricao.trim(), imagem_url: novoProdutoFoto.trim() || null, setor: 'vendas', tipo: tipoUsuario }) })
       const data = await res.json()
       if (!res.ok) { alert(data.erro || 'Erro ao cadastrar produto'); return }
       alert('Produto cadastrado com sucesso!')
-      setNovoProdutoNome(''); setNovoProdutoPreco(''); setNovoProdutoQtd(''); setNovoProdutoDescricao('')
+      setNovoProdutoNome(''); setNovoProdutoPreco(''); setNovoProdutoQtd(''); setNovoProdutoDescricao(''); setNovoProdutoFoto('')
       void carregarProdutos()
     } catch { alert('Erro ao conectar no backend') }
   }
@@ -455,7 +490,6 @@ export default function App() {
   }
   return (
     <div style={{ maxWidth: 1100, margin: '0 auto', padding: 20 }}>
-      <ConteudoCoordenador aba={aba} nome={novoFornNome} telefone={novoFornTelefone} bairro={novoFornBairro} cidade={novoFornCidade} estado={novoFornEstado} produtoIds={novoFornProdutos} precos={novoFornPrecos} preco={novoFornPreco} quantidadeMinima={novoFornQtdMin} prazo={novoFornPrazo} produtos={produtos} fornecedores={fornecedores} setNome={setNovoFornNome} setTelefone={setNovoFornTelefone} setBairro={setNovoFornBairro} setCidade={setNovoFornCidade} setEstado={setNovoFornEstado} trocarProduto={trocarProdutoFornecedor} setPrecoProduto={setPrecoProdutoFornecedor} setPreco={setNovoFornPreco} setQuantidadeMinima={setNovoFornQtdMin} setPrazo={setNovoFornPrazo} cadastrarFornecedor={cadastrarFornecedor} excluirFornecedor={excluirFornecedor} />
       {exibirCabecalho(aba) && (
         <div style={{ textAlign: 'center', marginBottom: 20 }}>
           <img src="/desenho.webp" alt="Meu desenho" className="foto-desenho" />
@@ -465,7 +499,7 @@ export default function App() {
         </div>
       )}
       {logadoNova && (
-        <div style={{ textAlign: 'center', marginBottom: 16, paddingTop: espacamentoTopoAba(aba) }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, justifyContent: 'center', marginBottom: 16, paddingTop: espacamentoTopoAba(aba) }}>
           {[
             { aba: 'perfil', label: '👤 Meu Perfil', visible: Boolean(idPessoaLogada) && !temAcesso('marketing') && !temAcesso('compras') && !temAcesso('vendas'), cor: '#14b8a6', ativa: '#0f766e', perfil: true },
             { aba: 'perfil-compras', label: 'Perfil Compras', visible: temAcesso('compras'), cor: '#8b5cf6', ativa: '#6d28d9', perfil: true },
@@ -479,11 +513,13 @@ export default function App() {
             { aba: 'anuncio-marketing', label: '📣 Anúncio Marketing', visible: temAcesso('marketing'), cor: '#ec4899', ativa: '#be185d' },
             { aba: 'admin', label: 'Admin', visible: temAcesso('admin'), cor: '#3b82f6', ativa: '#1d4ed8' }
           ].filter(item => item.visible).map(item => (
-            <button key={item.aba} onClick={() => { if ((item as any).perfil && idPessoaLogada) void carregarPerfil(idPessoaLogada); setAba(item.aba) }} style={{ marginRight: 8, marginBottom: 6, background: aba === item.aba ? item.ativa : item.cor, color: '#fff', border: 'none', padding: '8px 14px', borderRadius: 8, cursor: 'pointer' }}>{item.label}</button>
+            <button key={item.aba} onClick={() => { if ((item as any).perfil && idPessoaLogada) void carregarPerfil(idPessoaLogada); setAba(item.aba) }} style={{ flexShrink: 0, whiteSpace: 'nowrap', background: aba === item.aba ? item.ativa : item.cor, color: '#fff', border: 'none', padding: '8px 14px', borderRadius: 8, cursor: 'pointer' }}>{item.label}</button>
           ))}
           <button onClick={sair} style={{ background: '#6b7280', color: '#fff', border: 'none', padding: '8px 14px', borderRadius: 8, cursor: 'pointer' }}>Sair</button>
         </div>
       )}
+     <ConteudoCoordenador aba={aba} nome={novoFornNome} telefone={novoFornTelefone} bairro={novoFornBairro} cidade={novoFornCidade} estado={novoFornEstado} produtoIds={novoFornProdutos} preco={novoFornPreco} quantidadeMinima={novoFornQtdMin} prazo={novoFornPrazo} produtos={produtos} fornecedores={fornecedores} setNome={setNovoFornNome} setTelefone={setNovoFornTelefone} setBairro={setNovoFornBairro} setCidade={setNovoFornCidade} setEstado={setNovoFornEstado} trocarProduto={trocarProdutoFornecedor} setPreco={setNovoFornPreco} setQuantidadeMinima={setNovoFornQtdMin} setPrazo={setNovoFornPrazo} cadastrarFornecedor={cadastrarFornecedor} excluirFornecedor={excluirFornecedor} comecarEditarFornecedor={comecarEditarFornecedor} precosPorProduto={precosPorProduto} setPrecoProduto={setPrecoProduto} />
+
       {aba === 'login' && (
         <div style={{ textAlign: 'center', marginTop: 20 }}>
           <h2>Login</h2>
@@ -565,9 +601,9 @@ export default function App() {
               <div style={{ fontSize: 26 }}>📈</div><div style={{ fontSize: 22, fontWeight: 800 }}>R$ {resumoCompras.faturamento_total.toFixed(2)}</div><div style={{ fontSize: 14, fontWeight: 700 }}>Faturamento total (lucro)</div><div style={{ fontSize: 12, color: '#9ca3af' }}>Só a margem: (Venda - Atacado) x Qtd vendida</div>
             </div>
           </div>
-          {Object.keys(empresasCompras).length === 0 ? <p style={{ textAlign: 'center', color: '#9ca3af' }}>Nenhuma empresa em Manaus/AM ainda.</p> : <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', justifyContent: 'center' }}>
+          {Object.keys(empresasCompras).length === 0 ? <p style={{ textAlign: 'center', color: '#9ca3af' }}>Nenhuma empresa em Manaus/AM ainda.</p> : <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', justifyContent: 'center', alignItems: 'flex-start' }}>
             {Object.entries(empresasCompras).map(([empresa, itens]) => (
-              <div key={empresa} style={{ background: '#1f2028', padding: 16, borderRadius: 12, width: 320, border: '1px solid #8b5cf6' }}>
+              <div key={empresa} style={{ background: '#1f2028', padding: 16, borderRadius: 12, width: 320, border: '1px solid #8b5cf6', height: 'auto', alignSelf: 'flex-start' }}>
                 <h3 style={{ marginTop: 0 }}>{empresa}</h3>
                 <p style={{ color: '#c4b5fd', fontSize: 13 }}>{itens[0].bairro} - {itens[0].cidade}/{itens[0].estado} - {itens[0].telefone}</p>
                 {itens.map((f) => {
@@ -575,7 +611,7 @@ export default function App() {
                   const economia = precoVenda - Number(f.preco_atacado)
                   return (
                     <div key={`${f.fornecedor_id}-${f.produto_id}`} style={{ background: '#2e303a', padding: 12, borderRadius: 10, marginBottom: 10 }}>
-                      <b>{f.produto_nome}</b>
+                      {(() => { const prod = produtos.find((pp: any) => pp.id === f.produto_id); return prod?.imagem_url ? <img src={prod.imagem_url} alt={f.produto_nome} style={{ width: '100%', height: 120, objectFit: 'cover', borderRadius: 8, marginBottom: 6 }} /> : null })()}<b>{f.produto_nome}</b>
                       <p style={{ margin: '6px 0', fontSize: 13 }}>Venda: <b>R$ {precoVenda.toFixed(2)}</b> | Atacado: <b>R$ {Number(f.preco_atacado).toFixed(2)}</b><br /><span style={{ color: '#22c55e', fontWeight: 700 }}>Você economiza R$ {economia.toFixed(2)} por unidade</span><br />Mínimo: <b>{f.quantidade_minima} unid.</b> | Prazo: {f.prazo_entrega_dias} dias</p>
                       <p style={{ fontSize: 16, fontWeight: 800, color: '#22c55e', margin: '6px 0 2px 0' }}>Total do lote mínimo: R$ {Number(f.valor_total).toFixed(2)}</p>
                       <p style={{ fontSize: 12, color: '#9ca3af', margin: '0 0 8px 0' }}>{f.quantidade_minima} unid. x R$ {Number(f.preco_atacado).toFixed(2)}</p>
@@ -638,6 +674,7 @@ export default function App() {
                 <input placeholder="Preço" value={novoProdutoPreco} onChange={(e) => setNovoProdutoPreco(e.target.value)} style={{ width: 110, padding: 10, borderRadius: 8, background: '#2e303a', color: '#fff', border: '1px solid #4b5563' }} />
                 <input placeholder="Qtd" value={novoProdutoQtd} onChange={(e) => setNovoProdutoQtd(e.target.value)} style={{ width: 70, padding: 10, borderRadius: 8, background: '#2e303a', color: '#fff', border: '1px solid #4b5563' }} />
                 <input placeholder="Descrição" value={novoProdutoDescricao} onChange={(e) => setNovoProdutoDescricao(e.target.value)} style={{ padding: 10, borderRadius: 8, background: '#2e303a', color: '#fff', border: '1px solid #4b5563', minWidth: 100 }} />
+                <input placeholder="Link da foto do produto" value={novoProdutoFoto} onChange={(e) => setNovoProdutoFoto(e.target.value)} style={{ padding: 10, borderRadius: 8, background: '#2e303a', color: '#fff', border: '1px solid #4b5563', minWidth: 200 }} />
                 <button onClick={() => void cadastrarProduto()} style={{ background: '#3b82f6', color: '#fff', border: 'none', padding: '10px 18px', borderRadius: 8, fontWeight: 700, cursor: 'pointer' }}>Cadastrar produto</button>
               </div>
             </div>
@@ -652,27 +689,39 @@ export default function App() {
         </div>
       )}
       {(aba === 'anuncio' || aba === 'anuncio-marketing') && (
-        <div>
-          <div style={{ position: 'relative', width: '100%', height: '100vh', overflow: 'hidden', borderRadius: 12, backgroundImage: 'url(/marketing.jpg)', backgroundSize: 'cover', backgroundPosition: 'center' }}>
-            <a href="https://www.youtube.com/" target="_blank" rel="noopener noreferrer" aria-label="Visitar YouTube" style={{ position: 'absolute', inset: 0, zIndex: 0 }} />
-            <div style={{ position: 'absolute', top: 0, left: 0, width: '100%', background: '#5a5a5a', color: '#fff', padding: '16px 20px', fontSize: 28, fontWeight: 800, zIndex: 1 }}>MARKETING IDEAL PARA VOCÊ!</div>
-            <div style={{ position: 'absolute', left: 20, bottom: 20, display: 'flex', flexDirection: 'column', gap: 12, zIndex: 1 }}>
-              <button onClick={(e) => { e.stopPropagation(); setMostrarSobre(!mostrarSobre) }} style={{ background: '#6b6b6b', color: '#fff', border: 'none', padding: '12px 20px', borderRadius: 10, fontSize: 18, fontWeight: 700, cursor: 'pointer' }}>ⓘ Sobre nós</button>
-              <a href="https://wa.me/5592984883080" target="_blank" onClick={(e) => e.stopPropagation()} style={{ background: '#6b6b6b', color: '#fff', textDecoration: 'none', padding: '12px 20px', borderRadius: 10, fontSize: 18, fontWeight: 700 }}>✆ Entre em contato</a>
-            </div>
+  <div>
+    <h2 style={{ textAlign: 'center' }}>Nossos produtos</h2>
+    <p style={{ textAlign: 'center', color: '#9ca3af' }}>Escolhe um produto e fala com a gente!</p>
+
+    {produtos.length === 0 ? <p style={{ textAlign: 'center', color: '#9ca3af' }}>Nenhum produto ainda.</p> : (
+      <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', justifyContent: 'center', alignItems: 'flex-start' }}>
+        {produtos.map((p: any) => (
+          <div key={p.id} style={{ background: '#2e303a', padding: 16, borderRadius: 12, width: 220, height: 'auto', alignSelf: 'flex-start' }}>
+            <img src={p.imagem_url || '/desenho.webp'} alt={p.nome} style={{ width: '100%', height: 140, objectFit: 'cover', borderRadius: 8 }} />
+            <h3 style={{ margin: '10px 0 4px 0' }}>{p.nome}</h3>
+            <p style={{ margin: '4px 0', fontWeight: 800, fontSize: 16 }}>R$ {p.preco}</p>
+            <p style={{ fontSize: 13, color: '#9ca3af', wordBreak: 'break-word', whiteSpace: 'normal' }}>{p.descricao || ''}</p>
+            <a href={`https://wa.me/5592984883080?text=Quero%20${encodeURIComponent(p.nome)}`} target="_blank" style={{ display: 'block', textAlign: 'center', background: '#ec4899', color: '#fff', textDecoration: 'none', padding: '10px 16px', borderRadius: 8, fontWeight: 700, marginTop: 8 }}>Quero esse</a>
           </div>
-          {mostrarSobre && (<div style={{ background: '#2e303a', margin: '12px 0', padding: 20, borderRadius: 12 }}><h2 style={{ textAlign: 'center' }}>Sobre nós</h2><p>Somos o <b>Marketing Ideal Para Você!</b></p><p>✅ Campanhas, posts e anúncios<br />✅ Leads qualificados<br />✅ Logo e divulgação</p><p style={{ textAlign: 'center' }}><a href="https://wa.me/5592984883080" target="_blank" style={{ background: '#22c55e', color: '#fff', textDecoration: 'none', padding: '10px 18px', borderRadius: 8, fontWeight: 700 }}>Falar no WhatsApp</a><button onClick={() => setMostrarSobre(false)} style={{ marginLeft: 8 }}>Fechar</button></p></div>)}
-          <div style={{ padding: '24px 0', textAlign: 'center' }}><h2>O que fazemos por você</h2><div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', justifyContent: 'center', marginTop: 16 }}>
-            <div style={{ background: '#2e303a', padding: 20, borderRadius: 12, flex: 1, minWidth: 200, maxWidth: 300 }}><div style={{ fontSize: 32 }}>📱</div><h3>Posts e Reels</h3><p>Posts que chamam atenção.</p><a href="https://wa.me/5592984883080?text=Quero%20posts" target="_blank" style={{ background: '#ec4899', color: '#fff', textDecoration: 'none', padding: '10px 16px', borderRadius: 8, fontWeight: 700 }}>Quero esse</a></div>
-            <div style={{ background: '#2e303a', padding: 20, borderRadius: 12, flex: 1, minWidth: 200, maxWidth: 300 }}><div style={{ fontSize: 32 }}>🎯</div><h3>Anúncios que vendem</h3><p>Leads prontos pra comprar.</p><a href="https://wa.me/5592984883080?text=Quero%20anuncios" target="_blank" style={{ background: '#ec4899', color: '#fff', textDecoration: 'none', padding: '10px 16px', borderRadius: 8, fontWeight: 700 }}>Quero esse</a></div>
-            <div style={{ background: '#2e303a', padding: 20, borderRadius: 12, flex: 1, minWidth: 200, maxWidth: 300 }}><div style={{ fontSize: 32 }}>✨</div><h3>Logo e Imagem</h3><p>Logo, cores e identidade.</p><a href="https://wa.me/5592984883080?text=Quero%20logo" target="_blank" style={{ background: '#ec4899', color: '#fff', textDecoration: 'none', padding: '10px 16px', borderRadius: 8, fontWeight: 700 }}>Quero esse</a></div>
-          </div></div>
-          <div style={{ background: '#2e303a', padding: 24, borderRadius: 12, textAlign: 'center' }}>
-            <h2>Quero crescer 🚀</h2>
-            {enviadoLead ? <div style={{ background: '#22c55e', padding: 16, borderRadius: 10, fontWeight: 700 }}>✅ Recebido, {nomeLead}! <br /><button onClick={() => { setEnviadoLead(false); setNomeLead(''); setWhatsLead('') }}>Enviar outro</button></div> : <div><input placeholder="Seu nome" value={nomeLead} onChange={(e) => setNomeLead(e.target.value)} /><br /><input placeholder="Seu WhatsApp" value={whatsLead} onChange={(e) => setWhatsLead(formatarTelefone(e.target.value))} /><br /><select value={precisaLead} onChange={(e) => setPrecisaLead(e.target.value)}><option>Quero mais clientes no insta</option><option>Quero anúncios que vendem</option><option>Quero logo e identidade visual</option><option>Quero tudo - gestão completa</option></select><br /><button disabled={enviandoLead} onClick={async () => { if (!nomeLead.trim()) { alert('Coloca seu nome!'); return } if (whatsLead.replace(/\D/g, '').length < 10) { alert('Coloca seu WhatsApp com DDD!'); return } setEnviandoLead(true); try { const res = await fetch(`${BASE}/leads`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nome: nomeLead.trim(), whatsapp: whatsLead, precisa: precisaLead }) }); const data = await res.json(); if (!res.ok) { alert(data.erro || 'Erro ao enviar'); return } setEnviadoLead(true); void carregarLeads() } catch { alert('Erro ao conectar no backend') } finally { setEnviandoLead(false) } }} style={{ background: '#22c55e', color: '#fff', border: 'none', padding: '12px 24px', borderRadius: 8, fontWeight: 700, cursor: 'pointer' }}>{enviandoLead ? 'Enviando...' : 'Quero crescer →'}</button></div>}
-          </div>
+        ))}
+      </div>
+    )}
+
+    <div style={{ background: '#2e303a', padding: 24, borderRadius: 12, textAlign: 'center', marginTop: 24 }}>
+      <h2 style={{ marginTop: 0 }}>Fale Conosco 📩</h2>
+      <p style={{ color: '#9ca3af', fontSize: 13 }}>Preenche aqui que a gente te chama no WhatsApp!</p>
+      {enviadoLead ? <div style={{ background: '#22c55e', padding: 16, borderRadius: 10, fontWeight: 700 }}>✅ Recebido, {nomeLead}! Já já te chamamos! <br /><button onClick={() => { setEnviadoLead(false); setNomeLead(''); setWhatsLead('') }} style={{ marginTop: 8 }}>Enviar outro</button></div> : (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10, maxWidth: 400, margin: '0 auto' }}>
+          <input placeholder="Seu nome" value={nomeLead} onChange={(e) => setNomeLead(e.target.value)} />
+          <input placeholder="Seu WhatsApp" value={whatsLead} onChange={(e) => setWhatsLead(formatarTelefone(e.target.value))} />
+          <button disabled={enviandoLead} onClick={async () => { if (!nomeLead.trim()) { alert('Coloca seu nome!'); return } if (whatsLead.replace(/\D/g, '').length < 10) { alert('Coloca seu WhatsApp com DDD!'); return } setEnviandoLead(true); try { const res = await fetch(`${BASE}/leads`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nome: nomeLead.trim(), whatsapp: whatsLead, precisa: 'Fale Conosco' }) }); const data = await res.json(); if (!res.ok) { alert(data.erro || 'Erro ao enviar'); return } setEnviadoLead(true); void carregarLeads() } catch { alert('Erro ao conectar no backend') } finally { setEnviandoLead(false) } }} style={{ background: '#22c55e', color: '#fff', border: 'none', padding: '12px 24px', borderRadius: 8, fontWeight: 700, cursor: 'pointer' }}>{enviandoLead ? 'Enviando...' : 'Enviar →'}</button>
         </div>
       )}
     </div>
-  )
-}
+  </div>
+)}
+        </div>
+)}
+
+  
+

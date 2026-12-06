@@ -83,7 +83,7 @@ app.get('/produtos', async (req, res) => {
     if (tipo !== 'vendas' && tipo !== 'admin' && tipo !== 'coordenador') {
       return res.status(403).json({ erro: 'So vendas, admin e coordenador podem ver produtos' });
     }
-    const result = await pool.query("SELECT id, nome, preco, quantidade, descricao, setor FROM produtos WHERE setor = 'vendas' ORDER BY id");
+    const result = await pool.query("SELECT id, nome, preco, quantidade, descricao, setor, imagem_url FROM produtos WHERE setor = 'vendas' ORDER BY id");
     res.json(result.rows);
   } catch (err) { console.error(err); res.status(500).json({ erro: 'Erro ao buscar produtos' }); }
 });
@@ -98,10 +98,11 @@ app.get('/produtos/:id/fornecedores', async (req, res) => {
     const cidade = req.query.cidade || 'Manaus';
     const estado = req.query.estado || 'AM';
     const result = await pool.query(`
-      SELECT f.id AS fornecedor_id, f.nome AS empresa, f.telefone, f.bairro, f.cidade, f.estado,
+      SELECT f.id AS fornecedor_id, f.nome AS empresa, f.telefone, f.bairro, f.cidade, f.estado, p.imagem_url AS produto_imagem,
         pf.preco_atacado, pf.quantidade_minima, (pf.preco_atacado * pf.quantidade_minima) AS valor_total, pf.prazo_entrega_dias
       FROM fornecedores f
       JOIN produto_fornecedores pf ON pf.fornecedor_id = f.id
+      JOIN produtos p ON p.id = pf.produto_id
       WHERE pf.produto_id = $1 AND UPPER(TRIM(f.cidade)) = UPPER(TRIM($2)) AND UPPER(TRIM(f.estado)) = UPPER(TRIM($3))
       ORDER BY pf.preco_atacado ASC
     `, [req.params.id, cidade, estado]);
@@ -114,7 +115,7 @@ app.get('/compras/produtos', async (req, res) => {
   try {
     const tipo = req.query.tipo;
     if (tipo !== 'compras' && tipo !== 'admin') return res.status(403).json({ erro: 'So compras e admin podem ver' });
-    const result = await pool.query("SELECT id, nome, preco, quantidade, descricao, setor FROM produtos ORDER BY id");
+    const result = await pool.query("SELECT id, nome, preco, quantidade, descricao, setor, imagem_url FROM produtos ORDER BY id");
     res.json(result.rows);
   } catch (err) { console.error(err); res.status(500).json({ erro: 'Erro ao buscar produtos' }); }
 });
@@ -297,11 +298,11 @@ app.delete('/pessoas/:id', async (req, res) => {
 app.post('/produtos', async (req, res) => {
   console.log('CHEGOU CADASTRAR PRODUTO', req.body);
   try {
-    const { nome, preco, quantidade, descricao, setor } = req.body;
+    const { nome, preco, quantidade, descricao, setor, imagem_url } = req.body;
     if (!nome || !nome.trim()) return res.status(400).json({ erro: 'Nome do produto é obrigatório' });
     const livre = await pool.query(`SELECT COALESCE(MIN(s.id), (SELECT COALESCE(MAX(id), 0) + 1 FROM produtos)) AS proximo_id FROM generate_series(1, (SELECT COALESCE(MAX(id), 0) + 1 FROM produtos)) s(id) WHERE NOT EXISTS (SELECT 1 FROM produtos WHERE id = s.id)`);
     const proximoId = livre.rows[0].proximo_id;
-    const result = await pool.query('INSERT INTO produtos (id, nome, preco, quantidade, descricao, setor) VALUES ($1, $2, $3, $4, $5, $6) RETURNING *', [proximoId, nome.trim(), preco || 0, quantidade || 0, descricao || '', setor || 'vendas']);
+    const result = await pool.query('INSERT INTO produtos (id, nome, preco, quantidade, descricao, setor, imagem_url) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING *', [proximoId, nome.trim(), preco || 0, quantidade || 0, descricao || '', setor || 'vendas', imagem_url || '']);
     res.json(result.rows[0]);
   } catch (err) { console.error(err); res.status(500).json({ erro: 'Erro no banco' + err.message }); }
 });
@@ -321,8 +322,8 @@ app.put('/produtos/:id', async (req, res) => {
   if (tipo !== 'admin') return res.status(403).json({ erro: 'Só o admin pode editar produtos!' });
   try {
     const { id } = req.params;
-    const { nome, preco, quantidade, descricao } = req.body;
-    const result = await pool.query('UPDATE produtos SET nome = $1, preco = $2, quantidade = $3, descricao = $4 WHERE id = $5 RETURNING *', [nome, preco, quantidade, descricao || '', id]);
+    const { nome, preco, quantidade, descricao, imagem_url } = req.body;
+    const result = await pool.query('UPDATE produtos SET nome = $1, preco = $2, quantidade = $3, descricao = $4, imagem_url = COALESCE($5, imagem_url) WHERE id = $6 RETURNING *', [nome, preco, quantidade, descricao || '', imagem_url || null, id]);
     res.json(result.rows[0]);
   } catch (err) { res.status(500).json({ erro: err.message }); }
 });
@@ -386,7 +387,15 @@ app.put('/compras/solicitacoes/:id/rejeitar', async (req, res) => {
 
 // ========== FORNECEDORES - COORDENADOR ==========
 app.get('/fornecedores', async (req, res) => {
-  try { const result = await pool.query('SELECT * FROM fornecedores ORDER BY id'); res.json(result.rows); } catch (err) { res.status(500).json({ erro: 'Erro ao listar fornecedores' }); }
+  try {
+    const result = await pool.query('SELECT * FROM fornecedores ORDER BY id');
+    const lista = [];
+    for (const f of result.rows) {
+      const links = await pool.query('SELECT produto_id, preco_atacado, quantidade_minima, prazo_entrega_dias FROM produto_fornecedores WHERE fornecedor_id = $1 ORDER BY produto_id', [f.id]);
+      lista.push({ ...f, produtos: links.rows, produtos_ids: links.rows.map(x => x.produto_id), preco_atacado: links.rows.length > 0 ? Number(links.rows[0].preco_atacado) : null, quantidade_minima: links.rows.length > 0 ? links.rows[0].quantidade_minima : null, prazo_entrega_dias: links.rows.length > 0 ? links.rows[0].prazo_entrega_dias : null });
+    }
+    res.json(lista);
+  } catch (err) { console.error(err); res.status(500).json({ erro: 'Erro ao listar fornecedores' }); }
 });
 app.post('/fornecedores', async (req, res) => {
   try {
@@ -409,6 +418,29 @@ app.post('/fornecedores', async (req, res) => {
     }
     res.json(f.rows[0]);
   } catch (err) { console.error(err); res.status(500).json({ erro: 'Erro ao cadastrar fornecedor' }); }
+});
+app.put('/fornecedores/:id', async (req, res) => {
+  try {
+    if (req.body.tipo !== 'coordenador' && req.body.tipo !== 'admin') return res.status(403).json({ erro: 'Só coordenador e admin editam fornecedor' });
+    const { nome, telefone, bairro, cidade, estado, produto_id, produtos, produtos_ids, preco_atacado, quantidade_minima, prazo_entrega_dias } = req.body;
+    const id = req.params.id;
+    await pool.query('UPDATE fornecedores SET nome=$1, telefone=$2, bairro=$3, cidade=$4, estado=$5 WHERE id=$6', [nome?.trim() || '', telefone || '', bairro || '', cidade?.trim() || '', (estado || '').trim().toUpperCase(), id]);
+    // Preco POR PRODUTO: produtos = [{ produto_id, preco_atacado }]
+    // Se vier produtos, apaga os links antigos e cria os novos com o preco de cada um.
+    // Se vier so produtos_ids (antigo), usa o preco unico pra todos.
+    if (Array.isArray(produtos) || Array.isArray(produtos_ids)) {
+      let lista = [];
+      if (Array.isArray(produtos) && produtos.length > 0 && typeof produtos[0] === 'object') lista = produtos.map(x => ({ id: Number(x.produto_id), preco: Number(x.preco_atacado) }));
+      else if (Array.isArray(produtos_ids) && produtos_ids.length > 0) lista = produtos_ids.map(pid => ({ id: Number(pid), preco: Number(preco_atacado) }));
+      else if (produto_id) lista = [{ id: Number(produto_id), preco: Number(preco_atacado) }];
+      await pool.query('DELETE FROM produto_fornecedores WHERE fornecedor_id = $1', [id]);
+      for (const item of lista) {
+        if (!item.preco) continue;
+        await pool.query('INSERT INTO produto_fornecedores (produto_id, fornecedor_id, preco_atacado, quantidade_minima, prazo_entrega_dias) VALUES ($1,$2,$3,$4,$5) ON CONFLICT (produto_id, fornecedor_id) DO UPDATE SET preco_atacado = $3, quantidade_minima = $4, prazo_entrega_dias = $5', [item.id, id, item.preco, Number(quantidade_minima || 50), Number(prazo_entrega_dias || 180)]);
+      }
+    }
+    res.json({ ok: true });
+  } catch (err) { console.error(err); res.status(500).json({ erro: 'Erro ao editar fornecedor' }); }
 });
 app.delete('/fornecedores/:id', async (req, res) => {
   try {
