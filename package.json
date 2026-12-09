@@ -19,5 +19,9 @@
   },
   "engines": {
     "node": "~26.13.0"
+  },
+  "devDependencies": {
+    "prettier": "^3.10.2",
+    "prettier-plugin-tailwindcss": "^0.8.1"
   }
 }

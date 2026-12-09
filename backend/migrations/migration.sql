@@ -138,7 +138,7 @@ ALTER TABLE fornecedores
   ADD COLUMN IF NOT EXISTS estado CHAR(2),
   ADD COLUMN IF NOT EXISTS cep VARCHAR(9);
 
-ALTER TABLE produto_fornecedores
+ALTER TABLE produto_fornecedores 
   DROP COLUMN IF EXISTS localizacao_empresa,
   DROP COLUMN IF EXISTS valor_total;
 
