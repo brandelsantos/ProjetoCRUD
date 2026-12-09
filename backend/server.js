@@ -76,7 +76,7 @@ app.get('/pessoas', async (req, res) => {
   } catch (err) { console.error(err); res.status(500).json({ erro: 'Erro no banco' }); }
 });
 
-// Busca os produtos - CORRIGIDO: agora coordenador também pode ver (pro select dele não vir vazio)
+// Busca os produtos
 app.get('/produtos', async (req, res) => {
   try {
     const tipo = req.query.tipo;
@@ -120,7 +120,7 @@ app.get('/compras/produtos', async (req, res) => {
   } catch (err) { console.error(err); res.status(500).json({ erro: 'Erro ao buscar produtos' }); }
 });
 
-// ========== GET /compras/resumo - SO A MARGEM ==========
+// ========== GET /compras/resumo ==========
 app.get('/compras/resumo', async (req, res) => {
   try {
     const tipo = req.query.tipo;
@@ -365,7 +365,7 @@ app.put('/compras/solicitacoes/:id/aprovar', async (req, res) => {
   } catch (err) { console.error(err); res.status(500).json({ erro: 'Erro ao aprovar' }); }
 });
 
-// ========== GET /compras/saldo - CORRIGIDO: sem o 'tipo' solto que quebrava tudo ==========
+// ========== GET /compras/saldo ==========
 app.get('/compras/saldo', async (req, res) => {
   try {
     const lucro = await pool.query(`SELECT COALESCE(SUM((p.preco - COALESCE(pf.min_atacado, p.preco)) * v.quantidade), 0) AS total FROM vendas_realizadas v JOIN produtos p ON p.id = v.produto_id LEFT JOIN ( SELECT produto_id, MIN(preco_atacado) AS min_atacado FROM produto_fornecedores GROUP BY produto_id ) pf ON pf.produto_id = v.produto_id`);

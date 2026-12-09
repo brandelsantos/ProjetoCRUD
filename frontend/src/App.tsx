@@ -1,4 +1,4 @@
-// App.tsx COMPLETO - 679 linhas - Coordenador multi-produto + foto produto + multi-setor
+// App.tsx COMPLETO - Coordenador multi-produto + foto produto + multi-setor
 import { useEffect, useState } from 'react'
 import './App.css'
 
@@ -492,7 +492,7 @@ export default function App() {
     <div style={{ maxWidth: 1100, margin: '0 auto', padding: 20 }}>
       {exibirCabecalho(aba) && (
         <div style={{ textAlign: 'center', marginBottom: 20 }}>
-          <img src="/desenho.webp" alt="Meu desenho" className="foto-desenho" />
+          <img src="/desenho.webp" alt="Meu desenho" className="foto-desenho" style={{ margin: '0 auto' }} />
           <h1 style={{ lineHeight: 1.2, marginTop: 16, marginBottom: 8, fontSize: 32 }}>Cadastro de Pessoas - CRUD</h1>
           <p style={{ color: '#e5e7eb', fontSize: 16, fontWeight: 600 }}>Total: {pessoas.length} pessoas</p>
           {logadoNova && <p style={{ color: '#22c55e', fontWeight: 700 }}>Logado como: {nomeLogado} ({tipoUsuario}) - acessos: {setoresUsuario.join(', ') || tipoUsuario}</p>}
