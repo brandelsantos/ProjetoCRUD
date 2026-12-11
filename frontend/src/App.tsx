@@ -1,30 +1,484 @@
 import { useEffect, useState } from 'react';
 import './App.css';
-import Login from './pages/Login';
-import type {
-  Pessoa,
-  Lead,
-  Perfil,
-  FornecedorCompras,
-  ResumoCompras,
-  SolicitacaoCompra,
-} from './types';
-import {
-  formatarTelefone,
-  corSetor,
-  corStatusSolicitacao,
-  corMensagem,
-  agruparFornecedoresPorEmpresa,
-  abaInicialLogin,
-  exibirCabecalho,
-  espacamentoTopoAba,
-  validar,
-} from './utils';
-import Coordenador from './pages/coordenador';
+
+type Pessoa = {
+  id: number;
+  nome: string;
+  email: string;
+  telefone?: string | null;
+  idade?: number | null;
+  setor?: string | null;
+  setores?: string[] | null;
+  usuario?: string | null;
+  senha?: string | null;
+};
+type Lead = {
+  id: number;
+  nome: string;
+  whatsapp: string;
+  precisa: string;
+  criado_em?: string;
+};
+type Perfil = {
+  id?: number;
+  pessoa_id: number;
+  foto: string;
+  bio: string;
+  cargo: string;
+  instagram: string;
+  whatsapp: string;
+};
+type FornecedorCompras = {
+  fornecedor_id: number;
+  empresa: string;
+  nome?: string;
+  telefone: string;
+  bairro: string;
+  cidade: string;
+  estado: string;
+  produto_id: number;
+  produto_nome: string;
+  preco_atacado: number;
+  quantidade_minima: number;
+  valor_total: number;
+  prazo_entrega_dias: number;
+};
+type ResumoCompras = { faturamento_total: number; valor_investimento: number };
+type SolicitacaoCompra = {
+  id: number;
+  produto_id: number;
+  produto_nome: string;
+  fornecedor_id: number;
+  empresa: string;
+  preco_atacado: number;
+  quantidade: number;
+  valor_total: number;
+  status: string;
+  solicitado_por: string;
+  criado_em?: string;
+};
 
 const API = `${import.meta.env.VITE_API_URL || 'http://localhost:3001'}/pessoas`;
 const BASE = import.meta.env.VITE_API_URL || 'http://localhost:3001';
 
+function validar(
+  nome: string,
+  email: string,
+  telefone: string,
+  idade: string,
+  usuario: string,
+  senha: string,
+) {
+  if (!nome.trim()) return 'Nome é obrigatório';
+  if (!/^[A-Za-zÀ-ÿ\s]+$/.test(nome.trim()))
+    return 'Nome não pode ter caracteres especiais, só letras e espaço';
+  if (!/^[A-Za-z0-9._-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(email))
+    return 'Email inválido, tem que ser tipo nome@email.com';
+  if (telefone) {
+    const soNumeros = telefone.replace(/\D/g, '');
+    if (soNumeros.length < 10 || soNumeros.length > 11)
+      return 'Telefone tem que ter 10 ou 11 dígitos';
+  }
+  if (idade !== '') {
+    const n = Number(idade);
+    if (Number.isNaN(n) || n < 0 || n > 120)
+      return 'Idade tem que ser entre 0 and 120';
+  }
+  if (!usuario.trim())
+    return 'Usuário é obrigatório pra pessoa conseguir logar';
+  if (usuario.trim().length < 3)
+    return 'Usuário tem que ter no mínimo 3 letras';
+  if (!/^[A-Za-z0-9._-]+$/.test(usuario.trim()))
+    return 'Usuário só pode ter letras, números, ponto, underline e traço';
+  if (!senha) return 'Senha é obrigatória pra pessoa conseguir logar';
+  if (senha.length < 4) return 'Senha tem que ter no mínimo 4 caracteres';
+  return null;
+}
+function formatarTelefone(valor: string) {
+  const soNumeros = valor.replace(/\D/g, '').slice(0, 11);
+  if (soNumeros.length <= 2) return soNumeros;
+  if (soNumeros.length <= 6)
+    return `(${soNumeros.slice(0, 2)}) ${soNumeros.slice(2)}`;
+  if (soNumeros.length <= 10)
+    return `(${soNumeros.slice(0, 2)}) ${soNumeros.slice(2, 6)}-${soNumeros.slice(6)}`;
+  return `(${soNumeros.slice(0, 2)}) ${soNumeros.slice(2, 7)}-${soNumeros.slice(7)}`;
+}
+function corSetor(setor?: string | null) {
+  if (setor === 'compras') return '#8b5cf6';
+  if (setor === 'marketing') return '#ec4899';
+  if (setor === 'vendas') return '#22c55e';
+  if (setor === 'coordenador') return '#f59e0b';
+  return '#3b82f6';
+}
+function abaInicialLogin(tipo: string, possuiPessoa: boolean) {
+  if (tipo === 'marketing') return 'perfil-marketing';
+  if (tipo === 'compras') return 'perfil-compras';
+  if (tipo === 'vendas') return 'perfil-vendas';
+  if (tipo === 'coordenador') return 'coordenador';
+  return possuiPessoa ? 'perfil' : tipo;
+}
+function exibirCabecalho(aba: string) {
+  const abasSemCabecalho = [
+    'anuncio',
+    'anuncio-marketing',
+    'anuncio-compras',
+    'anuncio-vendas',
+    'perfil',
+    'perfil-compras',
+    'perfil-marketing',
+    'perfil-vendas',
+    'coordenador',
+  ];
+  return !abasSemCabecalho.includes(aba);
+}
+function agruparFornecedoresPorEmpresa(fornecedores: FornecedorCompras[]) {
+  return fornecedores.reduce<Record<string, FornecedorCompras[]>>(
+    (empresas, fornecedor) => {
+      empresas[fornecedor.empresa] = empresas[fornecedor.empresa] ?? [];
+      empresas[fornecedor.empresa].push(fornecedor);
+      return empresas;
+    },
+    {},
+  );
+}
+function corStatusSolicitacao(status: string) {
+  return (
+    ({ pendente: '#f59e0b', aprovada: '#22c55e' } as Record<string, string>)[
+      status
+    ] || '#ef4444'
+  );
+}
+function espacamentoTopoAba(aba: string) {
+  const abasComEspacamento = [
+    'anuncio',
+    'perfil',
+    'perfil-compras',
+    'perfil-vendas',
+    'perfil-marketing',
+  ];
+  return abasComEspacamento.includes(aba) ? 16 : 0;
+}
+function corMensagem(mensagem: string) {
+  return mensagem.includes('sucesso') ? '#22c55e' : '#ef4444';
+}
+type ConteudoCoordenadorProps = Readonly<{
+  aba: string;
+  nome: string;
+  telefone: string;
+  bairro: string;
+  cidade: string;
+  estado: string;
+  produtoIds: string[];
+  preco: string;
+  quantidadeMinima: string;
+  prazo: string;
+  produtos: any[];
+  fornecedores: any[];
+  setNome: (valor: string) => void;
+  setTelefone: (valor: string) => void;
+  setBairro: (valor: string) => void;
+  setCidade: (valor: string) => void;
+  setEstado: (valor: string) => void;
+  trocarProduto: (id: string) => void;
+  setPreco: (valor: string) => void;
+  setQuantidadeMinima: (valor: string) => void;
+  setPrazo: (valor: string) => void;
+  cadastrarFornecedor: () => void;
+  excluirFornecedor: (id: number, nome: string) => void;
+  comecarEditarFornecedor: (f: any) => void;
+  precosPorProduto: Record<string, string>;
+  setPrecoProduto: (id: string, valor: string) => void;
+}>;
+function ConteudoCoordenador({
+  aba,
+  nome,
+  telefone,
+  bairro,
+  cidade,
+  estado,
+  produtoIds,
+  preco,
+  quantidadeMinima,
+  prazo,
+  produtos,
+  fornecedores,
+  setNome,
+  setTelefone,
+  setBairro,
+  setCidade,
+  setEstado,
+  trocarProduto,
+  setPreco,
+  setQuantidadeMinima,
+  setPrazo,
+  cadastrarFornecedor,
+  excluirFornecedor,
+  comecarEditarFornecedor,
+  precosPorProduto,
+  setPrecoProduto,
+}: ConteudoCoordenadorProps) {
+  if (aba !== 'coordenador') return null;
+  return (
+    <div>
+      <h2 style={{ textAlign: 'center' }}>
+        🧑💼 Coordenador - Cadastrar Fornecedor
+      </h2>
+      <p style={{ textAlign: 'center', color: '#9ca3af' }}>
+        Envio de cadastro de fornecedores
+      </p>
+      <div
+        style={{
+          background: '#1f2028',
+          padding: 16,
+          borderRadius: 12,
+          marginBottom: 16,
+        }}
+      >
+        <h3 style={{ textAlign: 'center', marginTop: 0 }}>Novo Fornecedor</h3>
+        <div
+          style={{
+            display: 'flex',
+            gap: 8,
+            flexWrap: 'wrap',
+            justifyContent: 'center',
+          }}
+        >
+          <input
+            placeholder="Nome da empresa *"
+            value={nome}
+            onChange={(e) => setNome(e.target.value)}
+          />
+          <input
+            placeholder="Telefone"
+            value={telefone}
+            onChange={(e) => setTelefone(formatarTelefone(e.target.value))}
+          />
+          <input
+            placeholder="Bairro"
+            value={bairro}
+            onChange={(e) => setBairro(e.target.value)}
+          />
+          <input
+            placeholder="Cidade"
+            value={cidade}
+            onChange={(e) => setCidade(e.target.value)}
+            style={{ width: 120 }}
+          />
+          <input
+            placeholder="UF"
+            value={estado}
+            onChange={(e) =>
+              setEstado(e.target.value.toUpperCase().slice(0, 2))
+            }
+            style={{ width: 60 }}
+          />
+        </div>
+        <div
+          style={{
+            background: '#16171d',
+            padding: 12,
+            borderRadius: 10,
+            marginTop: 10,
+          }}
+        >
+          <p
+            style={{
+              margin: '0 0 8px',
+              textAlign: 'center',
+              color: '#e5e7eb',
+              fontWeight: 700,
+            }}
+          >
+            Quais produtos ele vende? (marca 1 ou mais)
+          </p>
+          {produtos.length === 0 ? (
+            <p style={{ textAlign: 'center', color: '#9ca3af', margin: 0 }}>
+              Nenhum produto cadastrado ainda.
+            </p>
+          ) : (
+            <div
+              style={{
+                display: 'flex',
+                gap: 8,
+                flexWrap: 'wrap',
+                justifyContent: 'center',
+              }}
+            >
+              {produtos.map((prod) => (
+                <label
+                  key={prod.id}
+                  style={{
+                    display: 'flex',
+                    gap: 6,
+                    alignItems: 'center',
+                    background: produtoIds.includes(String(prod.id))
+                      ? '#f59e0b'
+                      : '#2e303a',
+                    color: '#fff',
+                    padding: '8px 12px',
+                    borderRadius: 20,
+                    cursor: 'pointer',
+                    fontSize: 14,
+                    fontWeight: 600,
+                  }}
+                >
+                  <input
+                    type="checkbox"
+                    checked={produtoIds.includes(String(prod.id))}
+                    onChange={() => trocarProduto(String(prod.id))}
+                    style={{
+                      width: 16,
+                      height: 16,
+                      accentColor: '#f59e0b',
+                      cursor: 'pointer',
+                    }}
+                  />
+                  {prod.nome} - Venda R$ {prod.preco}
+                </label>
+              ))}
+            </div>
+          )}
+          <p
+            style={{
+              textAlign: 'center',
+              color: '#9ca3af',
+              margin: '8px 0 0',
+              fontSize: 13,
+            }}
+          >
+            {produtoIds.length === 0
+              ? 'Nenhum produto marcado - vai cadastrar só o fornecedor, sem produto.'
+              : `${produtoIds.length} produto(s) marcado(s) - o preço atacado, qtd mínima e prazo abaixo valem pra todos eles.`}
+          </p>
+        </div>
+        <div
+          style={{
+            display: 'flex',
+            gap: 8,
+            flexWrap: 'wrap',
+            justifyContent: 'center',
+            marginTop: 10,
+          }}
+        >
+          {produtoIds.length === 0 ? (
+            <p style={{ color: '#9ca3af', fontSize: 13, margin: 0 }}>
+              Marca um produto pra colocar o preço dele.
+            </p>
+          ) : (
+            produtoIds.map((id) => {
+              const prod = produtos.find((p: any) => String(p.id) === id);
+              return (
+                <div
+                  key={id}
+                  style={{
+                    display: 'flex',
+                    gap: 6,
+                    alignItems: 'center',
+                    background: '#16171d',
+                    padding: 8,
+                    borderRadius: 8,
+                    marginBottom: 6,
+                  }}
+                >
+                  <span style={{ fontSize: 13, fontWeight: 700 }}>
+                    {prod?.nome || `Produto ${id}`}
+                  </span>
+                  <input
+                    placeholder="Preço atacado R$"
+                    value={precosPorProduto[id] || ''}
+                    onChange={(e) => setPrecoProduto(id, e.target.value)}
+                    style={{ width: 110 }}
+                  />
+                </div>
+              );
+            })
+          )}
+          <input
+            placeholder="Qtd mínima"
+            value={quantidadeMinima}
+            onChange={(e) => setQuantidadeMinima(e.target.value)}
+            style={{ width: 90 }}
+          />
+          <input
+            placeholder="Prazo dias"
+            value={prazo}
+            onChange={(e) => setPrazo(e.target.value)}
+            style={{ width: 90 }}
+          />
+          <button
+            onClick={cadastrarFornecedor}
+            style={{
+              background: '#f59e0b',
+              color: '#fff',
+              border: 'none',
+              padding: '10px 18px',
+              borderRadius: 8,
+              fontWeight: 700,
+              cursor: 'pointer',
+            }}
+          >
+            Cadastrar fornecedor
+          </button>
+        </div>
+      </div>
+      <h3>Fornecedores cadastrados - {fornecedores.length}</h3>
+      {fornecedores.length === 0 ? (
+        <p style={{ color: '#9ca3af' }}>Nenhum fornecedor ainda.</p>
+      ) : (
+        <ul style={{ padding: 0 }}>
+          {fornecedores.map((f) => (
+            <li
+              key={f.id}
+              style={{
+                background: '#2e303a',
+                padding: 12,
+                borderRadius: 10,
+                marginBottom: 8,
+                listStyle: 'none',
+                display: 'flex',
+                justifyContent: 'space-between',
+              }}
+            >
+              <span>
+                <b>{f.nome}</b> - {f.bairro} - {f.cidade}/{f.estado} -{' '}
+                {f.telefone}
+              </span>
+              <span>
+                <button
+                  onClick={() => comecarEditarFornecedor(f)}
+                  style={{
+                    background: '#f59e0b',
+                    color: '#fff',
+                    border: 'none',
+                    padding: '6px 10px',
+                    borderRadius: 6,
+                    cursor: 'pointer',
+                    marginRight: 6,
+                  }}
+                >
+                  Editar
+                </button>
+                <button
+                  onClick={() => excluirFornecedor(f.id, f.nome)}
+                  style={{
+                    background: '#ef4444',
+                    color: '#fff',
+                    border: 'none',
+                    padding: '6px 10px',
+                    borderRadius: 6,
+                    cursor: 'pointer',
+                  }}
+                >
+                  Apagar
+                </button>
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
 export default function App() {
   const [pessoas, setPessoas] = useState<Pessoa[]>([]);
   const [nomeEdit, setNomeEdit] = useState('');
@@ -52,7 +506,6 @@ export default function App() {
     if (tipoUsuario === setor) return true;
     return setoresUsuario.includes(setor);
   }
-
   const [nomeLogado, setNomeLogado] = useState('');
   const [filtroSetor, setFiltroSetor] = useState('todos');
   const [produtos, setProdutos] = useState<any[]>([]);
@@ -68,8 +521,12 @@ export default function App() {
   const [novoProdutoQtd, setNovoProdutoQtd] = useState('');
   const [novoProdutoDescricao, setNovoProdutoDescricao] = useState('');
   const [novoProdutoFoto, setNovoProdutoFoto] = useState('');
+  const [mostrarSobre, setMostrarSobre] = useState(false);
   const [nomeLead, setNomeLead] = useState('');
   const [whatsLead, setWhatsLead] = useState('');
+  const [precisaLead, setPrecisaLead] = useState(
+    'Quero mais clientes no insta',
+  );
   const [enviadoLead, setEnviadoLead] = useState(false);
   const [leads, setLeads] = useState<Lead[]>([]);
   const [enviandoLead, setEnviandoLead] = useState(false);
@@ -89,6 +546,9 @@ export default function App() {
   const [cargoAdmin, setCargoAdmin] = useState('');
   const [instaAdmin, setInstaAdmin] = useState('');
   const [whatsAdmin, setWhatsAdmin] = useState('');
+  const [fornecedoresCompras, setFornecedoresCompras] = useState<
+    FornecedorCompras[]
+  >([]);
   const [precoVendaPorProduto, setPrecoVendaPorProduto] = useState<
     Record<number, number>
   >({});
@@ -105,9 +565,6 @@ export default function App() {
   const [novoFornCidade, setNovoFornCidade] = useState('Manaus');
   const [novoFornEstado, setNovoFornEstado] = useState('AM');
   const [novoFornProdutos, setNovoFornProdutos] = useState<string[]>([]);
-  const [fornecedoresCompras, setFornecedoresCompras] = useState<
-    FornecedorCompras[]
-  >([]);
   function trocarProdutoFornecedor(id: string) {
     setNovoFornProdutos((antes) =>
       antes.includes(id) ? antes.filter((x) => x !== id) : [...antes, id],
@@ -270,7 +727,7 @@ export default function App() {
     );
     if (!qtdTexto) return;
     const qtd = Number(qtdTexto);
-    if (Number.isNaN(qtd) || qtd <= 0) {
+    if (isNaN(qtd) || qtd <= 0) {
       alert('Coloca uma quantidade válida!');
       return;
     }
@@ -339,15 +796,11 @@ export default function App() {
       for (const p of produtosCompras) mapa[p.id] = Number(p.preco);
       setPrecoVendaPorProduto(mapa);
       const todas: FornecedorCompras[] = [];
-      const fornecedoresPorProduto = await Promise.all(
-        produtosCompras.map(async (p) => {
-          const r = await fetch(
-            `${BASE}/produtos/${p.id}/fornecedores?tipo=${tipoUsuario}&cidade=Manaus&estado=AM`,
-          );
-          return { produto: p, lista: await r.json() };
-        }),
-      );
-      for (const { produto: p, lista } of fornecedoresPorProduto) {
+      for (const p of produtosCompras) {
+        const r = await fetch(
+          `${BASE}/produtos/${p.id}/fornecedores?tipo=${tipoUsuario}&cidade=Manaus&estado=AM`,
+        );
+        const lista = await r.json();
         if (Array.isArray(lista)) {
           for (const f of lista) {
             const precoAtacado = Number(f.preco_atacado || 0);
@@ -396,6 +849,7 @@ export default function App() {
       },
     };
     acoesPorAba[aba]?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [aba]);
   useEffect(() => {
     void carregar();
@@ -403,6 +857,7 @@ export default function App() {
   useEffect(() => {
     if (temAcesso('vendas') || temAcesso('coordenador'))
       void carregarProdutos();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tipoUsuario, setoresUsuario]);
   useEffect(() => {
     void carregarMetaVendas();
@@ -905,12 +1360,12 @@ export default function App() {
     aoClicar,
     emoji,
   }: {
-    readonly titulo: string;
-    readonly valor: number;
-    readonly cor: string;
-    readonly ativo: boolean;
-    readonly aoClicar: () => void;
-    readonly emoji: string;
+    titulo: string;
+    valor: number;
+    cor: string;
+    ativo: boolean;
+    aoClicar: () => void;
+    emoji: string;
   }) {
     return (
       <button
@@ -947,12 +1402,7 @@ export default function App() {
     <div style={{ maxWidth: 1100, margin: '0 auto', padding: 20 }}>
       {exibirCabecalho(aba) && (
         <div style={{ textAlign: 'center', marginBottom: 20 }}>
-          <img
-            src="/desenho.webp"
-            alt="Meu desenho"
-            className="foto-desenho"
-            style={{ margin: '0 auto' }}
-          />
+          <img src="/desenho.webp" alt="Meu desenho" className="foto-desenho" />
           <h1
             style={{
               lineHeight: 1.2,
@@ -1110,47 +1560,63 @@ export default function App() {
           </button>
         </div>
       )}
+      <ConteudoCoordenador
+        aba={aba}
+        nome={novoFornNome}
+        telefone={novoFornTelefone}
+        bairro={novoFornBairro}
+        cidade={novoFornCidade}
+        estado={novoFornEstado}
+        produtoIds={novoFornProdutos}
+        preco={novoFornPreco}
+        quantidadeMinima={novoFornQtdMin}
+        prazo={novoFornPrazo}
+        produtos={produtos}
+        fornecedores={fornecedores}
+        setNome={setNovoFornNome}
+        setTelefone={setNovoFornTelefone}
+        setBairro={setNovoFornBairro}
+        setCidade={setNovoFornCidade}
+        setEstado={setNovoFornEstado}
+        trocarProduto={trocarProdutoFornecedor}
+        setPreco={setNovoFornPreco}
+        setQuantidadeMinima={setNovoFornQtdMin}
+        setPrazo={setNovoFornPrazo}
+        cadastrarFornecedor={cadastrarFornecedor}
+        excluirFornecedor={excluirFornecedor}
+        comecarEditarFornecedor={comecarEditarFornecedor}
+        precosPorProduto={precosPorProduto}
+        setPrecoProduto={setPrecoProduto}
+      />
 
       {aba === 'login' && (
-        <Login
-          usuario={usuario}
-          senha={senha}
-          setUsuario={setUsuario}
-          setSenha={setSenha}
-          entrar={entrar}
-        />
+        <div style={{ textAlign: 'center', marginTop: 20 }}>
+          <h2>Login</h2>
+          <p style={{ color: '#9ca3af', fontSize: 13 }}>
+            Entre com o usuário do setor ou com o usuário da pessoa cadastrada
+            <br />
+          </p>
+          <input
+            placeholder="Usuário"
+            value={usuario}
+            onChange={(e) => setUsuario(e.target.value)}
+          />
+          <br />
+          <br />
+          <input
+            placeholder="Senha"
+            type="password"
+            value={senha}
+            onChange={(e) => setSenha(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') void entrar();
+            }}
+          />
+          <br />
+          <br />
+          <button onClick={() => void entrar()}>Entrar</button>
+        </div>
       )}
-
-      {aba === 'coordenador' && (
-        <Coordenador
-          nome={novoFornNome}
-          telefone={novoFornTelefone}
-          bairro={novoFornBairro}
-          cidade={novoFornCidade}
-          estado={novoFornEstado}
-          produtoIds={novoFornProdutos}
-          preco={novoFornPreco}
-          quantidadeMinima={novoFornQtdMin}
-          prazo={novoFornPrazo}
-          produtos={produtos}
-          fornecedores={fornecedores}
-          setNome={setNovoFornNome}
-          setTelefone={setNovoFornTelefone}
-          setBairro={setNovoFornBairro}
-          setCidade={setNovoFornCidade}
-          setEstado={setNovoFornEstado}
-          trocarProduto={trocarProdutoFornecedor}
-          setPreco={setNovoFornPreco}
-          setQuantidadeMinima={setNovoFornQtdMin}
-          setPrazo={setNovoFornPrazo}
-          cadastrarFornecedor={cadastrarFornecedor}
-          excluirFornecedor={excluirFornecedor}
-          comecarEditarFornecedor={comecarEditarFornecedor}
-          precosPorProduto={precosPorProduto}
-          setPrecoProduto={setPrecoProduto}
-        />
-      )}
-
       {aba === 'perfil' && (
         <div>
           <h2 style={{ textAlign: 'center' }}>👤 Meu Perfil</h2>
@@ -1860,7 +2326,6 @@ export default function App() {
           </div>
         </div>
       )}
-
       {aba === 'perfil-vendas' && (
         <div>
           <h2 style={{ textAlign: 'center' }}>Perfil Vendas</h2>
