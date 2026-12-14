@@ -1,18 +1,45 @@
-type LoginProps = {
-  usuario: string;
-  senha: string;
-  setUsuario: (valor: string) => void;
-  setSenha: (valor: string) => void;
-  entrar: () => void;
+import { useState } from 'react';
+
+type LoginResponse = {
+  id?: number;
+  nome?: string;
+  tipo: string;
+  setores?: string[];
 };
 
-export default function Login({
-  usuario,
-  senha,
-  setUsuario,
-  setSenha,
-  entrar,
-}: LoginProps) {
+type LoginProps = Readonly<{
+  onLogin: (usuario: string, data: LoginResponse) => void;
+}>;
+
+const BASE = import.meta.env.VITE_API_URL || 'http://localhost:3001';
+
+export default function Login({ onLogin }: LoginProps) {
+  const [usuario, setUsuario] = useState('');
+  const [senha, setSenha] = useState('');
+
+  async function entrar(): Promise<void> {
+    if (!usuario.trim() || !senha) {
+      alert('Coloca usuário e senha!');
+      return;
+    }
+
+    try {
+      const res = await fetch(`${BASE}/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ usuario: usuario.trim(), senha }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        alert(data.erro || 'Usuário ou senha inválidos');
+        return;
+      }
+      onLogin(usuario.trim(), data);
+    } catch {
+      alert('Erro ao conectar no backend - vê se o Docker está ligado');
+    }
+  }
+
   return (
     <div style={{ textAlign: 'center', marginTop: 20 }}>
       <h2>Login</h2>

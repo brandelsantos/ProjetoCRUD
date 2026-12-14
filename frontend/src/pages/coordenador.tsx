@@ -1,60 +1,165 @@
+import { useCallback, useEffect, useState } from 'react';
 import { formatarTelefone } from '../utils';
 
-type CoordenadorProps = Readonly<{
+type Produto = {
+  id: number;
   nome: string;
-  telefone: string;
-  bairro: string;
-  cidade: string;
-  estado: string;
-  produtoIds: string[];
-  preco: string;
-  quantidadeMinima: string;
-  prazo: string;
-  produtos: any[];
-  fornecedores: any[];
-  setNome: (valor: string) => void;
-  setTelefone: (valor: string) => void;
-  setBairro: (valor: string) => void;
-  setCidade: (valor: string) => void;
-  setEstado: (valor: string) => void;
-  trocarProduto: (id: string) => void;
-  setPreco: (valor: string) => void;
-  setQuantidadeMinima: (valor: string) => void;
-  setPrazo: (valor: string) => void;
-  cadastrarFornecedor: () => void;
-  excluirFornecedor: (id: number, nome: string) => void;
-  comecarEditarFornecedor: (f: any) => void;
-  precosPorProduto: Record<string, string>;
-  setPrecoProduto: (id: string, valor: string) => void;
+  preco: number | string;
+};
+
+type Fornecedor = {
+  id: number;
+  nome: string;
+  telefone?: string | null;
+  bairro?: string | null;
+  cidade?: string | null;
+  estado?: string | null;
+  produtos_ids?: number[];
+  produtos?: Array<{
+    produto_id: number;
+    preco_atacado?: number | string | null;
+  }>;
+};
+
+type CoordenadorProps = Readonly<{
+  produtos: Produto[];
+  tipoUsuario: string;
 }>;
 
-export default function Coordenador({
-  nome,
-  telefone,
-  bairro,
-  cidade,
-  estado,
-  produtoIds,
-  preco,
-  quantidadeMinima,
-  prazo,
-  produtos,
-  fornecedores,
-  setNome,
-  setTelefone,
-  setBairro,
-  setCidade,
-  setEstado,
-  trocarProduto,
-  setPreco,
-  setQuantidadeMinima,
-  setPrazo,
-  cadastrarFornecedor,
-  excluirFornecedor,
-  comecarEditarFornecedor,
-  precosPorProduto,
-  setPrecoProduto,
-}: CoordenadorProps) {
+const BASE = import.meta.env.VITE_API_URL || 'http://localhost:3001';
+
+export default function Coordenador({ produtos, tipoUsuario }: CoordenadorProps) {
+  const [nome, setNome] = useState('');
+  const [telefone, setTelefone] = useState('');
+  const [bairro, setBairro] = useState('');
+  const [cidade, setCidade] = useState('Manaus');
+  const [estado, setEstado] = useState('AM');
+  const [produtoIds, setProdutoIds] = useState<string[]>([]);
+  const [quantidadeMinima, setQuantidadeMinima] = useState('50');
+  const [prazo, setPrazo] = useState('180');
+  const [fornecedores, setFornecedores] = useState<Fornecedor[]>([]);
+  const [precosPorProduto, setPrecosPorProduto] = useState<
+    Record<string, string>
+  >({});
+  const [editandoFornId, setEditandoFornId] = useState<number | null>(null);
+
+  const trocarProduto = (id: string) => {
+    setProdutoIds((antes) =>
+      antes.includes(id) ? antes.filter((produtoId) => produtoId !== id) : [...antes, id],
+    );
+  };
+
+  const setPrecoProduto = (id: string, valor: string) => {
+    setPrecosPorProduto((antes) => ({ ...antes, [id]: valor }));
+  };
+
+  const carregarFornecedores = useCallback(async (): Promise<void> => {
+    try {
+      const res = await fetch(`${BASE}/fornecedores`);
+      const data = await res.json();
+      if (Array.isArray(data)) setFornecedores(data);
+    } catch {
+      /* ignora */
+    }
+  }, []);
+
+  useEffect(() => {
+    void carregarFornecedores();
+  }, [carregarFornecedores]);
+
+  async function cadastrarFornecedor(): Promise<void> {
+    if (!nome.trim()) {
+      alert('Coloca o nome do fornecedor!');
+      return;
+    }
+    if (editandoFornId !== null) {
+      await fetch(`${BASE}/fornecedores/${editandoFornId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          nome: nome.trim(),
+          telefone,
+          bairro,
+          cidade,
+          estado,
+          tipo: tipoUsuario,
+        }),
+      });
+      alert('Fornecedor editado!');
+      setEditandoFornId(null);
+      setNome('');
+      setTelefone('');
+      setBairro('');
+      void carregarFornecedores();
+      return;
+    }
+    const res = await fetch(`${BASE}/fornecedores`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        nome: nome.trim(),
+        telefone,
+        bairro,
+        cidade,
+        estado,
+        produtos: produtoIds.map((id) => ({
+          produto_id: Number(id),
+          preco_atacado: precosPorProduto[id]
+            ? Number(precosPorProduto[id])
+            : null,
+        })),
+        produto_id: produtoIds.length > 0 ? Number(produtoIds[0]) : null,
+        quantidade_minima: Number(quantidadeMinima),
+        prazo_entrega_dias: Number(prazo),
+        tipo: tipoUsuario,
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      alert(data.erro || 'Erro ao cadastrar');
+      return;
+    }
+    alert('Fornecedor cadastrado!');
+    setNome('');
+    setTelefone('');
+    setBairro('');
+    setProdutoIds([]);
+    setPrecosPorProduto({});
+    void carregarFornecedores();
+  }
+
+  function comecarEditarFornecedor(fornecedor: Fornecedor) {
+    setEditandoFornId(fornecedor.id);
+    setNome(fornecedor.nome);
+    if (fornecedor.produtos_ids)
+      setProdutoIds(fornecedor.produtos_ids.map((id) => String(id)));
+    if (fornecedor.produtos) {
+      const mapa: Record<string, string> = {};
+      const ids: string[] = [];
+      for (const produto of fornecedor.produtos) {
+        mapa[String(produto.produto_id)] = String(
+          produto.preco_atacado ?? '',
+        );
+        ids.push(String(produto.produto_id));
+      }
+      setPrecosPorProduto(mapa);
+      if (ids.length > 0) setProdutoIds(ids);
+    }
+    setTelefone(fornecedor.telefone || '');
+    setBairro(fornecedor.bairro || '');
+    setCidade(fornecedor.cidade || 'Manaus');
+    setEstado(fornecedor.estado || 'AM');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  async function excluirFornecedor(id: number, fornecedorNome: string) {
+    if (!confirm(`Apagar ${fornecedorNome}?`)) return;
+    await fetch(`${BASE}/fornecedores/${id}?tipo=${tipoUsuario}`, {
+      method: 'DELETE',
+    });
+    void carregarFornecedores();
+  }
+
   return (
     <div>
       <h2 style={{ textAlign: 'center' }}>
