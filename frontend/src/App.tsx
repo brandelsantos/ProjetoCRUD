@@ -3,6 +3,7 @@ import './App.css';
 import MenuAbas from './Componentes/MenuAbas';
 import Admin from './pages/admin';
 import Anuncio from './pages/anuncio';
+import Cliente from './pages/cliente';
 import Compras from './pages/compras';
 import Coordenador from './pages/coordenador';
 import Login from './pages/Login';
@@ -34,12 +35,14 @@ type LoginResult = {
   nome?: string;
   tipo: string;
   setores?: string[];
+  token: string;
 };
 
 const API = `${import.meta.env.VITE_API_URL || 'http://localhost:3001'}/pessoas`;
 const BASE = import.meta.env.VITE_API_URL || 'http://localhost:3001';
 
 function abaInicialLogin(tipo: string, possuiPessoa: boolean) {
+  if (tipo === 'cliente') return 'cliente';
   if (tipo === 'marketing') return 'perfil-marketing';
   if (tipo === 'compras') return 'perfil-compras';
   if (tipo === 'vendas') return 'perfil-vendas';
@@ -58,6 +61,7 @@ function exibirCabecalho(aba: string) {
     'perfil-marketing',
     'perfil-vendas',
     'coordenador',
+    'cliente',
   ];
   return !abasSemCabecalho.includes(aba);
 }
@@ -83,6 +87,7 @@ export default function App() {
   const [nomeLogado, setNomeLogado] = useState('');
   const [idPessoaLogada, setIdPessoaLogada] = useState<number | null>(null);
   const [produtos, setProdutos] = useState<Produto[]>([]);
+  const [token, setToken] = useState('');
 
   const temAcesso = useCallback(
     (setor: string) =>
@@ -110,7 +115,13 @@ export default function App() {
 
   const carregarProdutos = useCallback(async (): Promise<void> => {
     try {
-      const res = await fetch(`${BASE}/produtos?tipo=${tipoUsuario}`);
+      const tipoProdutos =
+        tipoUsuario === 'admin'
+          ? 'admin'
+          : temAcesso('cliente')
+            ? 'cliente'
+            : tipoUsuario;
+      const res = await fetch(`${BASE}/produtos?tipo=${tipoProdutos}`);
       const data = await res.json();
       if (Array.isArray(data)) setProdutos(data);
       else setProdutos([]);
@@ -118,14 +129,18 @@ export default function App() {
       setProdutos([]);
       console.error('Erro ao carregar produtos', error);
     }
-  }, [tipoUsuario]);
+  }, [temAcesso, tipoUsuario]);
 
   useEffect(() => {
     void carregarPessoas();
   }, [carregarPessoas]);
 
   useEffect(() => {
-    if (temAcesso('vendas') || temAcesso('coordenador'))
+    if (
+      temAcesso('vendas') ||
+      temAcesso('coordenador') ||
+      temAcesso('cliente')
+    )
       void carregarProdutos();
   }, [carregarProdutos, temAcesso]);
 
@@ -139,17 +154,27 @@ export default function App() {
     setSetoresUsuario(setoresDoUsuario);
     setNomeLogado(data.nome || usuarioLogado);
     setIdPessoaLogada(data.id ?? null);
+    setToken(data.token);
     setLogado(true);
     setAba(abaInicialLogin(data.tipo, Boolean(data.id)));
   }
 
   function sair() {
+    if (token) {
+      void fetch(`${BASE}/logout`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+      }).catch((error: unknown) =>
+        console.error('Erro ao encerrar sessão', error),
+      );
+    }
     setLogado(false);
     setUsuario('');
     setTipoUsuario('');
     setSetoresUsuario([]);
     setNomeLogado('');
     setIdPessoaLogada(null);
+    setToken('');
     setAba('login');
   }
 
@@ -199,7 +224,7 @@ export default function App() {
       )}
 
       {aba === 'login' && <Login onLogin={entrar} />}
-      {aba === 'admin' && <Admin />}
+      {aba === 'admin' && <Admin token={token} />}
       <PerfilPage
         aba={aba}
         idPessoaLogada={idPessoaLogada}
@@ -214,6 +239,18 @@ export default function App() {
           nomeLogado={nomeLogado}
           usuario={usuario}
           produtos={produtos}
+          carregarProdutos={carregarProdutos}
+        />
+      )}
+      {aba === 'cliente' && (
+        <Cliente
+          produtos={produtos}
+          temAcessoCliente={temAcesso('cliente')}
+          ehCliente={
+            tipoUsuario === 'cliente' || setoresUsuario.includes('cliente')
+          }
+          idPessoaLogada={idPessoaLogada}
+          token={token}
           carregarProdutos={carregarProdutos}
         />
       )}

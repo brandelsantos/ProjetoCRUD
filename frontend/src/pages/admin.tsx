@@ -9,7 +9,6 @@ type Pessoa = {
   setor?: string | null;
   setores?: string[] | null;
   usuario?: string | null;
-  senha?: string | null;
 };
 
 type Lead = {
@@ -29,6 +28,22 @@ type Solicitacao = {
   status: string;
 };
 
+type PedidoItem = {
+  produto_nome: string;
+  quantidade: number;
+  preco_unitario: number | string;
+  subtotal: number | string;
+};
+
+type PedidoCliente = {
+  id: number;
+  cliente_nome: string;
+  valor_total: number | string;
+  status: string;
+  criado_em: string;
+  itens: PedidoItem[];
+};
+
 type AcessoPerfil = {
   id: number;
   quem_viu_nome: string;
@@ -44,7 +59,12 @@ const TODOS_SETORES = [
   { valor: 'vendas', nome: 'Vendas' },
   { valor: 'marketing', nome: 'Marketing' },
   { valor: 'coordenador', nome: 'Coordenador' },
+  { valor: 'cliente', nome: 'Cliente' },
 ];
+
+type AdminProps = Readonly<{
+  token: string;
+}>;
 
 type CardDashboardProps = Readonly<{
   titulo: string;
@@ -95,6 +115,7 @@ function validar(
   idade: string,
   usuario: string,
   senha: string,
+  senhaObrigatoria: boolean,
 ) {
   if (!nome.trim()) return 'Nome e obrigatorio';
   if (!/^[A-Za-zÀ-ÿ\s]+$/.test(nome.trim()))
@@ -110,15 +131,18 @@ function validar(
     return 'Idade tem que ser entre 0 e 120';
   if (!usuario.trim()) return 'Usuario e obrigatorio';
   if (usuario.trim().length < 3) return 'Usuario tem que ter no minimo 3 letras';
-  if (!senha) return 'Senha e obrigatoria';
-  if (senha.length < 4) return 'Senha tem que ter no minimo 4 caracteres';
+  if (senhaObrigatoria && !senha) return 'Senha e obrigatoria';
+  if (senha && senha.length < 4)
+    return 'Senha tem que ter no minimo 4 caracteres';
   return null;
 }
 
-export default function Admin() {
+export default function Admin({ token }: AdminProps) {
   const [pessoas, setPessoas] = useState<Pessoa[]>([]);
   const [leads, setLeads] = useState<Lead[]>([]);
   const [solicitacoes, setSolicitacoes] = useState<Solicitacao[]>([]);
+  const [pedidos, setPedidos] = useState<PedidoCliente[]>([]);
+  const [erroPedidos, setErroPedidos] = useState('');
   const [acessos, setAcessos] = useState<AcessoPerfil[]>([]);
   const [editandoId, setEditandoId] = useState<number | null>(null);
   const [nome, setNome] = useState('');
@@ -161,6 +185,26 @@ export default function Admin() {
     setSolicitacoes(await res.json());
   }
 
+  async function carregarPedidos() {
+    setErroPedidos('');
+    try {
+      const res = await fetch(`${BASE}/pedidos`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = (await res.json()) as PedidoCliente[] | { erro?: string };
+      if (!res.ok) {
+        const erro = Array.isArray(data) ? undefined : data.erro;
+        throw new Error(erro || 'Erro ao carregar pedidos');
+      }
+      if (!Array.isArray(data)) throw new Error('Resposta inválida de pedidos');
+      setPedidos(data);
+    } catch (error) {
+      setErroPedidos(
+        error instanceof Error ? error.message : 'Erro ao carregar pedidos',
+      );
+    }
+  }
+
   async function carregarAcessos() {
     const res = await fetch(`${BASE}/acessos-perfil`);
     setAcessos(await res.json());
@@ -170,6 +214,7 @@ export default function Admin() {
     void carregarPessoas();
     void carregarLeads();
     void carregarSolicitacoes();
+    void carregarPedidos();
     void carregarAcessos();
   }, []);
 
@@ -185,7 +230,15 @@ export default function Admin() {
   }
 
   async function salvarPessoa() {
-    const erro = validar(nome, email, telefone, idade, usuario, senha);
+    const erro = validar(
+      nome,
+      email,
+      telefone,
+      idade,
+      usuario,
+      senha,
+      !editandoId,
+    );
     if (erro) {
       setMensagem(erro);
       return;
@@ -206,7 +259,10 @@ export default function Admin() {
     };
     const res = await fetch(editandoId ? `${API}/${editandoId}` : API, {
       method: editandoId ? 'PUT' : 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
       body: JSON.stringify(corpo),
     });
     if (!res.ok) {
@@ -220,7 +276,10 @@ export default function Admin() {
 
   async function deletarPessoa(pessoa: Pessoa) {
     if (!confirm(`Excluir ${pessoa.nome}?`)) return;
-    await fetch(`${API}/${pessoa.id}`, { method: 'DELETE' });
+    await fetch(`${API}/${pessoa.id}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${token}` },
+    });
     await carregarPessoas();
   }
 
@@ -231,7 +290,7 @@ export default function Admin() {
     setTelefone(pessoa.telefone || '');
     setIdade(pessoa.idade?.toString() || '');
     setUsuario(pessoa.usuario || '');
-    setSenha(pessoa.senha || '');
+    setSenha('');
     setSetores(pessoa.setores || (pessoa.setor ? [pessoa.setor] : []));
   }
 
@@ -353,6 +412,30 @@ export default function Admin() {
       </div>
 
       <div style={{ background: '#2e303a', padding: 16, borderRadius: 12, margin: '20px 0' }}>
+        <h3 style={{ marginTop: 0 }}>Pedidos de clientes - {pedidos.length}</h3>
+        {erroPedidos && <p role="alert">{erroPedidos}</p>}
+        {!erroPedidos && pedidos.length === 0 ? (
+          <p>Nenhum pedido de cliente ainda.</p>
+        ) : (
+          pedidos.map((pedido) => (
+            <div key={pedido.id} style={{ background: '#1f2028', padding: 12, borderRadius: 10, marginBottom: 8 }}>
+              <b>Pedido #{pedido.id} - {pedido.cliente_nome}</b>
+              <div style={{ color: '#9ca3af', fontSize: 13 }}>
+                {new Date(pedido.criado_em).toLocaleString('pt-BR')} · {pedido.status}
+              </div>
+              {pedido.itens.map((item, index) => (
+                <div key={`${pedido.id}-${item.produto_nome}-${index}`}>
+                  {item.quantidade} × {item.produto_nome} — R$ {Number(item.subtotal).toFixed(2)}
+                </div>
+              ))}
+              <b>Total: R$ {Number(pedido.valor_total).toFixed(2)}</b>
+            </div>
+          ))
+        )}
+        <button onClick={() => void carregarPedidos()}>Atualizar pedidos</button>
+      </div>
+
+      <div style={{ background: '#2e303a', padding: 16, borderRadius: 12, margin: '20px 0' }}>
         <h3 style={{ marginTop: 0 }}>Solicitacoes de compra - {solicitacoes.filter((s) => s.status === 'pendente').length} pendentes</h3>
         {solicitacoes.length === 0 ? <p>Nenhuma solicitacao ainda.</p> : solicitacoes.map((s) => (
           <div key={s.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 8, background: '#1f2028', padding: 12, borderRadius: 10, marginBottom: 8 }}>
@@ -398,7 +481,7 @@ export default function Admin() {
         <input placeholder="Idade" value={idade} onChange={(e) => setIdade(e.target.value.replace(/\D/g, '').slice(0, 3))} style={{ marginLeft: 8 }} />
         <br /><br />
         <input placeholder="Usuario" value={usuario} onChange={(e) => setUsuario(e.target.value)} />
-        <input placeholder="Senha" type={mostrarSenha ? 'text' : 'password'} value={senha} onChange={(e) => setSenha(e.target.value)} style={{ marginLeft: 8 }} />
+        <input placeholder={editandoId ? 'Nova senha (em branco mantém a atual)' : 'Senha'} type={mostrarSenha ? 'text' : 'password'} value={senha} onChange={(e) => setSenha(e.target.value)} style={{ marginLeft: 8 }} />
         <button onClick={() => setMostrarSenha((valor) => !valor)} style={{ marginLeft: 8 }}>{mostrarSenha ? 'Ocultar' : 'Mostrar'}</button>
         <br /><br />
         <div style={{ display: 'inline-block', textAlign: 'left', background: '#1f2028', padding: 12, borderRadius: 10 }}>

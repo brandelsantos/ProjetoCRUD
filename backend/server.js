@@ -3,6 +3,7 @@ require("dotenv").config();
 const express = require("express");
 const cors = require("cors");
 const { Pool } = require("pg");
+const { randomBytes } = require("crypto");
 const app = express();
 const fs = require("fs");
 const path = require("path");
@@ -40,9 +41,9 @@ function validarPessoa(
     "marketing",
     "vendas",
     "coordenador",
+    "cliente",
   ];
-  // Novo: aceita array de setores (checkboxes). Se vier array, valida todos.
-  // Se vier so setor antigo (string), valida ele.
+ 
   if (Array.isArray(setores)) {
     if (setores.length === 0) return "Marca pelo menos 1 setor";
     for (const s of setores) {
@@ -70,6 +71,45 @@ const pool = new Pool({
   port: process.env.DB_PORT || 5432,
   database: process.env.DB_NAME || "crudstarter9",
 });
+const sessoes = new Map();
+const DURACAO_SESSAO_MS = 8 * 60 * 60 * 1000;
+
+function criarSessao(tipo, id, setores) {
+  const agora = Date.now();
+  for (const [token, sessao] of sessoes) {
+    if (sessao.expiraEm <= agora) sessoes.delete(token);
+  }
+
+  const token = randomBytes(32).toString("hex");
+  sessoes.set(token, {
+    tipo,
+    id: id ?? null,
+    setores,
+    expiraEm: agora + DURACAO_SESSAO_MS,
+  });
+  return token;
+}
+
+function obterSessao(req) {
+  const autorizacao = req.get("authorization") || "";
+  const [esquema, token] = autorizacao.split(" ");
+  if (esquema !== "Bearer" || !token) return null;
+
+  const sessao = sessoes.get(token);
+  if (!sessao || sessao.expiraEm <= Date.now()) {
+    sessoes.delete(token);
+    return null;
+  }
+  return sessao;
+}
+
+function sessaoEhAdmin(sessao) {
+  return Boolean(
+    sessao &&
+      (sessao.tipo === "admin" || sessao.setores.includes("admin")),
+  );
+}
+
 pool.on("error", (err) => {
   console.error("Erro no pool do banco:", err.message);
 });
@@ -101,7 +141,9 @@ rodarMigrations();
 // ========== GET /pessoas ==========
 app.get("/pessoas", async (req, res) => {
   try {
-    const result = await pool.query("SELECT * FROM pessoas ORDER BY id");
+    const result = await pool.query(
+      "SELECT id, nome, email, telefone, idade, setor, setores, usuario FROM pessoas ORDER BY id",
+    );
     res.json(result.rows);
   } catch (err) {
     console.error(err);
@@ -113,10 +155,17 @@ app.get("/pessoas", async (req, res) => {
 app.get("/produtos", async (req, res) => {
   try {
     const tipo = req.query.tipo;
-    if (tipo !== "vendas" && tipo !== "admin" && tipo !== "coordenador") {
+    if (
+      tipo !== "vendas" &&
+      tipo !== "admin" &&
+      tipo !== "coordenador" &&
+      tipo !== "cliente"
+    ) {
       return res
         .status(403)
-        .json({ erro: "So vendas, admin e coordenador podem ver produtos" });
+        .json({
+          erro: "So vendas, admin, coordenador e cliente podem ver produtos",
+        });
     }
     const result = await pool.query(
       "SELECT id, nome, preco, quantidade, descricao, setor, imagem_url FROM produtos WHERE setor = 'vendas' ORDER BY id",
@@ -210,30 +259,45 @@ app.post("/login", async (req, res) => {
       "SELECT usuario, tipo FROM usuarios WHERE usuario = $1 AND senha = $2",
       [usuario, senha],
     );
-    if (result.rows.length > 0)
+    if (result.rows.length > 0) {
+      const tipo = result.rows[0].tipo;
+      const token = criarSessao(tipo, null, [tipo]);
       return res.json({
-        tipo: result.rows[0].tipo,
+        tipo,
         nome: result.rows[0].usuario,
+        token,
       });
+    }
     result = await pool.query(
       "SELECT id, nome, setor AS tipo, setores, usuario FROM pessoas WHERE usuario = $1 AND senha = $2",
       [usuario, senha],
     );
     if (result.rows.length === 0)
       return res.status(401).json({ erro: "Usuário ou senha errados!" });
+    const tipo = result.rows[0].tipo;
+    const setores =
+      result.rows[0].setores && result.rows[0].setores.length > 0
+        ? result.rows[0].setores
+        : [tipo];
+    const token = criarSessao(tipo, result.rows[0].id, setores);
     return res.json({
-      tipo: result.rows[0].tipo,
-      setores:
-        result.rows[0].setores && result.rows[0].setores.length > 0
-          ? result.rows[0].setores
-          : [result.rows[0].tipo],
+      tipo,
+      setores,
       nome: result.rows[0].nome,
       id: result.rows[0].id,
+      token,
     });
   } catch (err) {
     console.error("Erro no login:", err.message);
     res.status(500).json({ erro: "Erro no banco no login" });
   }
+});
+
+app.post("/logout", (req, res) => {
+  const autorizacao = req.get("authorization") || "";
+  const [esquema, token] = autorizacao.split(" ");
+  if (esquema === "Bearer" && token) sessoes.delete(token);
+  return res.json({ ok: true });
 });
 
 // ========== PERFIL ==========
@@ -363,6 +427,188 @@ app.get("/vendas", async (req, res) => {
   res.json(r.rows);
 });
 
+// ========== PEDIDOS DE CLIENTES ==========
+app.post("/pedidos", async (req, res) => {
+  const sessao = obterSessao(req);
+  const { pessoa_id, itens } = req.body || {};
+
+  const pessoaId = Number(pessoa_id);
+  if (!Number.isSafeInteger(pessoaId) || pessoaId <= 0)
+    return res.status(400).json({ erro: "Cliente inválido" });
+  if (
+    !sessao ||
+    sessao.id !== pessoaId ||
+    (sessao.tipo !== "cliente" && !sessao.setores.includes("cliente"))
+  ) {
+    return res.status(403).json({ erro: "Somente clientes podem fazer pedidos" });
+  }
+  if (!Array.isArray(itens) || itens.length === 0)
+    return res.status(400).json({ erro: "O carrinho está vazio" });
+
+  const quantidades = new Map();
+  for (const item of itens) {
+    const produtoId = Number(item?.produto_id);
+    const quantidade = Number(item?.quantidade);
+    if (
+      !Number.isSafeInteger(produtoId) ||
+      produtoId <= 0 ||
+      !Number.isSafeInteger(quantidade) ||
+      quantidade <= 0
+    ) {
+      return res.status(400).json({ erro: "Produto ou quantidade inválida" });
+    }
+    const soma = (quantidades.get(produtoId) || 0) + quantidade;
+    if (!Number.isSafeInteger(soma))
+      return res.status(400).json({ erro: "Quantidade inválida" });
+    quantidades.set(produtoId, soma);
+  }
+
+  let conexao;
+  let transacaoIniciada = false;
+  try {
+    conexao = await pool.connect();
+    await conexao.query("BEGIN");
+    transacaoIniciada = true;
+
+    const pessoa = await conexao.query(
+      "SELECT id, nome FROM pessoas WHERE id = $1 AND (setor = 'cliente' OR 'cliente' = ANY(COALESCE(setores, ARRAY[]::text[])))",
+      [pessoaId],
+    );
+    if (pessoa.rows.length === 0) {
+      await conexao.query("ROLLBACK");
+      transacaoIniciada = false;
+      return res.status(403).json({ erro: "A conta não pertence ao setor Cliente" });
+    }
+
+    const linhas = [];
+    let totalCentavos = 0;
+    const itensOrdenados = [...quantidades.entries()].sort(
+      ([produtoA], [produtoB]) => produtoA - produtoB,
+    );
+    for (const [produtoId, quantidade] of itensOrdenados) {
+      const resultado = await conexao.query(
+        "SELECT id, nome, preco, quantidade FROM produtos WHERE id = $1 AND setor = 'vendas' FOR UPDATE",
+        [produtoId],
+      );
+      if (resultado.rows.length === 0) {
+        await conexao.query("ROLLBACK");
+        transacaoIniciada = false;
+        return res.status(404).json({ erro: "Um produto não foi encontrado" });
+      }
+
+      const produto = resultado.rows[0];
+      if (Number(produto.quantidade) < quantidade) {
+        await conexao.query("ROLLBACK");
+        transacaoIniciada = false;
+        return res.status(409).json({
+          erro: `Estoque insuficiente para ${produto.nome}. Atualize o catálogo e tente novamente.`,
+        });
+      }
+
+      const precoCentavos = Math.round(Number(produto.preco) * 100);
+      const subtotalCentavos = precoCentavos * quantidade;
+      if (
+        !Number.isSafeInteger(precoCentavos) ||
+        precoCentavos < 0 ||
+        !Number.isSafeInteger(subtotalCentavos) ||
+        totalCentavos + subtotalCentavos > 9999999999
+      ) {
+        await conexao.query("ROLLBACK");
+        transacaoIniciada = false;
+        return res.status(400).json({ erro: "O valor do pedido é inválido" });
+      }
+      totalCentavos += subtotalCentavos;
+      linhas.push({
+        ...produto,
+        quantidade,
+        subtotal: (subtotalCentavos / 100).toFixed(2),
+      });
+
+      const atualizacao = await conexao.query(
+        "UPDATE produtos SET quantidade = quantidade - $1 WHERE id = $2 AND quantidade >= $1",
+        [quantidade, produtoId],
+      );
+      if (atualizacao.rowCount === 0) {
+        await conexao.query("ROLLBACK");
+        transacaoIniciada = false;
+        return res.status(409).json({
+          erro: `Estoque insuficiente para ${produto.nome}. Atualize o catálogo e tente novamente.`,
+        });
+      }
+    }
+
+    const pedido = await conexao.query(
+      "INSERT INTO pedidos (pessoa_id, cliente_nome, valor_total) VALUES ($1, $2, $3) RETURNING id",
+      [pessoaId, pessoa.rows[0].nome, (totalCentavos / 100).toFixed(2)],
+    );
+    for (const linha of linhas) {
+      await conexao.query(
+        "INSERT INTO pedido_itens (pedido_id, produto_id, produto_nome, quantidade, preco_unitario, subtotal) VALUES ($1, $2, $3, $4, $5, $6)",
+        [
+          pedido.rows[0].id,
+          linha.id,
+          linha.nome,
+          linha.quantidade,
+          linha.preco,
+          linha.subtotal,
+        ],
+      );
+    }
+
+    await conexao.query("COMMIT");
+    transacaoIniciada = false;
+    return res.status(201).json({
+      id: pedido.rows[0].id,
+      valor_total: (totalCentavos / 100).toFixed(2),
+    });
+  } catch (err) {
+    if (transacaoIniciada && conexao) {
+      try {
+        await conexao.query("ROLLBACK");
+      } catch (erroRollback) {
+        console.error("Erro ao desfazer pedido:", erroRollback);
+      }
+    }
+    console.error("Erro ao registrar pedido:", err);
+    return res.status(500).json({ erro: "Erro ao registrar pedido" });
+  } finally {
+    conexao?.release();
+  }
+});
+
+app.get("/pedidos", async (req, res) => {
+  const sessao = obterSessao(req);
+  if (
+    !sessao ||
+    (sessao.tipo !== "admin" && !sessao.setores.includes("admin"))
+  )
+    return res.status(403).json({ erro: "Somente o admin pode ver os pedidos" });
+  try {
+    const resultado = await pool.query(
+      `SELECT p.id, p.cliente_nome, p.valor_total, p.status, p.criado_em,
+              COALESCE(
+                json_agg(
+                  json_build_object(
+                    'produto_nome', i.produto_nome,
+                    'quantidade', i.quantidade,
+                    'preco_unitario', i.preco_unitario,
+                    'subtotal', i.subtotal
+                  ) ORDER BY i.id
+                ) FILTER (WHERE i.id IS NOT NULL),
+                '[]'::json
+              ) AS itens
+       FROM pedidos p
+       LEFT JOIN pedido_itens i ON i.pedido_id = p.id
+       GROUP BY p.id
+       ORDER BY p.criado_em DESC, p.id DESC`,
+    );
+    return res.json(resultado.rows);
+  } catch (err) {
+    console.error("Erro ao listar pedidos:", err);
+    return res.status(500).json({ erro: "Erro ao listar pedidos" });
+  }
+});
+
 // ========== LEADS ==========
 app.post("/leads", async (req, res) => {
   try {
@@ -404,9 +650,10 @@ app.delete("/leads/:id", async (req, res) => {
 app.get("/pessoas/:id", async (req, res) => {
   try {
     const id = Number(req.params.id);
-    const result = await pool.query("SELECT * FROM pessoas WHERE id = $1", [
-      id,
-    ]);
+    const result = await pool.query(
+      "SELECT id, nome, email, telefone, idade, setor, setores, usuario FROM pessoas WHERE id = $1",
+      [id],
+    );
     if (result.rows.length === 0)
       return res.status(404).json({ erro: "Pessoa não encontrada" });
     res.json(result.rows[0]);
@@ -416,6 +663,8 @@ app.get("/pessoas/:id", async (req, res) => {
   }
 });
 app.post("/pessoas", async (req, res) => {
+  if (!sessaoEhAdmin(obterSessao(req)))
+    return res.status(403).json({ erro: "Somente o admin pode cadastrar pessoas" });
   try {
     const { nome, email, telefone, idade, setor, setores, usuario, senha } =
       req.body;
@@ -439,7 +688,7 @@ app.post("/pessoas", async (req, res) => {
     );
     if (erro) return res.status(400).json({ erro });
     const result = await pool.query(
-      "INSERT INTO pessoas (nome, email, telefone, idade, setor, setores, usuario, senha) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING *",
+      "INSERT INTO pessoas (nome, email, telefone, idade, setor, setores, usuario, senha) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id, nome, email, telefone, idade, setor, setores, usuario",
       [
         nome.trim(),
         email.trim(),
@@ -465,6 +714,8 @@ app.post("/pessoas", async (req, res) => {
   }
 });
 app.put("/pessoas/:id", async (req, res) => {
+  if (!sessaoEhAdmin(obterSessao(req)))
+    return res.status(403).json({ erro: "Somente o admin pode editar pessoas" });
   try {
     const id = Number(req.params.id);
     const { nome, email, telefone, idade, setor, setores, usuario, senha } =
@@ -488,7 +739,7 @@ app.put("/pessoas/:id", async (req, res) => {
     );
     if (erro) return res.status(400).json({ erro });
     const result = await pool.query(
-      "UPDATE pessoas SET nome = $1, email = $2, telefone = $3, idade = $4, setor = $5, setores = $6, usuario = $7, senha = $8 WHERE id = $9 RETURNING *",
+      "UPDATE pessoas SET nome = $1, email = $2, telefone = $3, idade = $4, setor = $5, setores = $6, usuario = $7, senha = COALESCE(NULLIF($8, ''), senha) WHERE id = $9 RETURNING id, nome, email, telefone, idade, setor, setores, usuario",
       [
         nome.trim(),
         email.trim(),
@@ -517,6 +768,8 @@ app.put("/pessoas/:id", async (req, res) => {
   }
 });
 app.delete("/pessoas/:id", async (req, res) => {
+  if (!sessaoEhAdmin(obterSessao(req)))
+    return res.status(403).json({ erro: "Somente o admin pode excluir pessoas" });
   try {
     const id = Number(req.params.id);
     const result = await pool.query(

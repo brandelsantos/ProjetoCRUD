@@ -29,6 +29,7 @@ export default function MenuAbas({
       label: '👤 Meu Perfil',
       visible:
         temPessoaLogada &&
+        !temAcesso('cliente') &&
         !temAcesso('marketing') &&
         !temAcesso('compras') &&
         !temAcesso('vendas'),
@@ -97,6 +98,13 @@ export default function MenuAbas({
       visible: temAcesso('marketing'),
       cor: '#ec4899',
       ativa: '#be185d',
+    },
+    {
+      aba: 'cliente',
+      label: '🛍️ Loja',
+      visible: temAcesso('cliente'),
+      cor: '#0ea5e9',
+      ativa: '#0369a1',
     },
     {
       aba: 'admin',

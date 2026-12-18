@@ -50,6 +50,25 @@ CREATE TABLE IF NOT EXISTS pessoas (
   senha VARCHAR(100)
 );
 
+CREATE TABLE IF NOT EXISTS pedidos (
+  id SERIAL PRIMARY KEY,
+  pessoa_id INTEGER REFERENCES pessoas(id) ON DELETE SET NULL,
+  cliente_nome VARCHAR(100) NOT NULL,
+  valor_total NUMERIC(10,2) NOT NULL DEFAULT 0,
+  status VARCHAR(20) NOT NULL DEFAULT 'confirmado',
+  criado_em TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS pedido_itens (
+  id SERIAL PRIMARY KEY,
+  pedido_id INTEGER NOT NULL REFERENCES pedidos(id) ON DELETE CASCADE,
+  produto_id INTEGER REFERENCES produtos(id) ON DELETE SET NULL,
+  produto_nome VARCHAR(100) NOT NULL,
+  quantidade INTEGER NOT NULL CHECK (quantidade > 0),
+  preco_unitario NUMERIC(10,2) NOT NULL,
+  subtotal NUMERIC(10,2) NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS perfil_usuario (
   id SERIAL PRIMARY KEY,
   pessoa_id INTEGER REFERENCES pessoas(id) ON DELETE CASCADE,
@@ -171,7 +190,8 @@ INSERT INTO usuarios (usuario, senha, tipo) VALUES
   ('compras', '1234', 'compras'),
   ('vendas', '1234', 'vendas'),
   ('marketing', '1234', 'marketing'),
-  ('coordenador', '1234', 'coordenador')
+  ('coordenador', '1234', 'coordenador'),
+  ('cliente', '1234', 'cliente')
 ON CONFLICT (usuario) DO NOTHING;
 
 INSERT INTO fornecedores (nome, telefone, bairro, cidade, estado)

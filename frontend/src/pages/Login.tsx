@@ -5,6 +5,7 @@ type LoginResponse = {
   nome?: string;
   tipo: string;
   setores?: string[];
+  token: string;
 };
 
 type LoginProps = Readonly<{
