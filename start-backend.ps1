@@ -1,2 +1,2 @@
 Set-Location "$PSScriptRoot\backend"
-node server.js
+npm start

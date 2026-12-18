@@ -19,15 +19,13 @@ services:
     build: ./backend
     ports:
             - "3001:3001"
-    volumes:
-            - ./backend:/app
-            - /app/node_modules
     environment:
       DB_USER: postgres
       DB_PASSWORD: "1234"
       DB_HOST: db
       DB_PORT: 5432
       DB_NAME: crudstarter9
+      DATABASE_URL: postgresql://postgres:1234@db:5432/crudstarter9
       PORT: 3001
     depends_on:
             - db
