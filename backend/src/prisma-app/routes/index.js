@@ -202,12 +202,42 @@ router.post("/login", async (req, res) => {
     const token = req.createSession(staffLogin.tipo, null, [staffLogin.tipo]);
     return res.json({ tipo: staffLogin.tipo, nome: staffLogin.usuario, token });
   }
-  const person = await tables.Pessoas.where({ usuario, senha }).first();
+  const person =
+    (await tables.Pessoas.where({ usuario, senha }).first()) ||
+    (await tables.Pessoas.where({
+      email: String(usuario || "").trim().toLowerCase(),
+      senha,
+    }).first());
   if (!person) return res.status(401).json({ erro: "Usuário ou senha errados!" });
   const tipo = person.setor || "admin";
   const setores = person.setores?.filter(Boolean).length ? person.setores : [tipo];
   const token = req.createSession(tipo, person.id, setores);
   res.json({ tipo, setores, nome: person.nome, id: person.id, token });
+});
+
+router.post("/cadastro", async (req, res) => {
+  const nome = String(req.body?.nome || "").trim();
+  const email = String(req.body?.email || "").trim().toLowerCase();
+  const senha = String(req.body?.senha || "");
+  if (!nome) return res.status(400).json({ erro: "Nome é obrigatório" });
+  if (nome.length > 100)
+    return res.status(400).json({ erro: "Nome deve ter no máximo 100 caracteres" });
+  if (email.length > 100 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
+    return res.status(400).json({ erro: "Informe um e-mail válido" });
+  if (senha.length < 4 || senha.length > 100)
+    return res.status(400).json({ erro: "Senha deve ter entre 4 e 100 caracteres" });
+  if (await tables.Pessoas.where({ email }).first())
+    return res.status(409).json({ erro: "Este e-mail já está cadastrado" });
+
+  const person = await tables.Pessoas.create({
+    nome,
+    email,
+    setor: "cliente",
+    setores: ["cliente"],
+    usuario: null,
+    senha,
+  });
+  res.status(201).json(personDto(person));
 });
 
 router.post("/logout", (req, res) => {

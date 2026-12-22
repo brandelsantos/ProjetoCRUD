@@ -7,7 +7,6 @@ import Cliente from './pages/cliente';
 import Compras from './pages/compras';
 import Coordenador from './pages/coordenador';
 import Login from './pages/Login';
-import PerfilPage from './pages/perfil';
 import VendasPage from './pages/vendas';
 
 type Pessoa = {
@@ -41,13 +40,20 @@ type LoginResult = {
 const API = `${import.meta.env.VITE_API_URL || 'http://localhost:3001'}/pessoas`;
 const BASE = import.meta.env.VITE_API_URL || 'http://localhost:3001';
 
-function abaInicialLogin(tipo: string, possuiPessoa: boolean) {
-  if (tipo === 'cliente') return 'cliente';
-  if (tipo === 'marketing') return 'perfil-marketing';
-  if (tipo === 'compras') return 'perfil-compras';
-  if (tipo === 'vendas') return 'perfil-vendas';
-  if (tipo === 'coordenador') return 'coordenador';
-  return possuiPessoa ? 'perfil' : tipo;
+function abaInicialLogin(tipo: string, setores: string[]) {
+  const abasPorSetor: Record<string, string> = {
+    cliente: 'cliente',
+    compras: 'compras',
+    marketing: 'anuncio-marketing',
+    vendas: 'vendas',
+    coordenador: 'coordenador',
+    admin: 'admin',
+  };
+  if (abasPorSetor[tipo]) return abasPorSetor[tipo];
+  for (const setor of setores) {
+    if (abasPorSetor[setor]) return abasPorSetor[setor];
+  }
+  return 'perfil';
 }
 
 function exibirCabecalho(aba: string) {
@@ -56,25 +62,10 @@ function exibirCabecalho(aba: string) {
     'anuncio-marketing',
     'anuncio-compras',
     'anuncio-vendas',
-    'perfil',
-    'perfil-compras',
-    'perfil-marketing',
-    'perfil-vendas',
     'coordenador',
     'cliente',
   ];
   return !abasSemCabecalho.includes(aba);
-}
-
-function espacamentoTopoAba(aba: string) {
-  const abasComEspacamento = [
-    'anuncio',
-    'perfil',
-    'perfil-compras',
-    'perfil-vendas',
-    'perfil-marketing',
-  ];
-  return abasComEspacamento.includes(aba) ? 16 : 0;
 }
 
 export default function App() {
@@ -156,7 +147,7 @@ export default function App() {
     setIdPessoaLogada(data.id ?? null);
     setToken(data.token);
     setLogado(true);
-    setAba(abaInicialLogin(data.tipo, Boolean(data.id)));
+    setAba(abaInicialLogin(data.tipo, setoresDoUsuario));
   }
 
   function sair() {
@@ -181,93 +172,99 @@ export default function App() {
   const pessoaLogada = pessoas.find((pessoa) => pessoa.id === idPessoaLogada);
 
   return (
-    <div style={{ maxWidth: 1100, margin: '0 auto', padding: 20 }}>
-      {exibirCabecalho(aba) && (
-        <div style={{ textAlign: 'center', marginBottom: 20 }}>
-          <img
-            src="/desenho.webp"
-            style={{ textAlign: 'center' }}
-            alt="Meu desenho"
-            className="foto-desenho"
-          />
-          <h1
-            style={{
-              lineHeight: 1.2,
-              marginTop: 16,
-              marginBottom: 8,
-              fontSize: 32,
-            }}
-          >
-            Cadastro de Pessoas - CRUD
-          </h1>
-          <p style={{ color: '#e5e7eb', fontSize: 16, fontWeight: 600 }}>
-            Total: {pessoas.length} pessoas
-          </p>
-          {logado && (
-            <p style={{ color: '#22c55e', fontWeight: 700 }}>
-              Logado como: {nomeLogado} ({tipoUsuario}) - acessos:{' '}
+    <div className={`app-layout${logado ? ' app-layout-logado' : ''}`}>
+      {logado && (
+        <aside className="app-sidebar">
+          <section className="app-profile-card" aria-label="Dados do usuário conectado">
+            <p className="app-profile-label">USUÁRIO CONECTADO</p>
+            <h2>{nomeLogado || usuario}</h2>
+            <p className="app-profile-username">
+              @{pessoaLogada?.usuario || usuario}
+            </p>
+            {pessoaLogada?.email && (
+              <p>
+                <span>E-mail</span>
+                {pessoaLogada.email}
+              </p>
+            )}
+            {pessoaLogada?.telefone && (
+              <p>
+                <span>Telefone</span>
+                {pessoaLogada.telefone}
+              </p>
+            )}
+            <p>
+              <span>Acessos</span>
               {setoresUsuario.join(', ') || tipoUsuario}
             </p>
-          )}
-        </div>
+          </section>
+          <MenuAbas
+            aba={aba}
+            temAcesso={temAcesso}
+            onSelecionar={setAba}
+            onSair={sair}
+          />
+        </aside>
       )}
 
-      {logado && (
-        <MenuAbas
+      <div className="app-content">
+        {aba !== 'login' && exibirCabecalho(aba) && (
+          <div style={{ textAlign: 'center', marginBottom: 20 }}>
+            <h1
+              style={{
+                lineHeight: 1.2,
+                marginTop: 16,
+                marginBottom: 8,
+                fontSize: 32,
+              }}
+            >
+              Cadastro de Pessoas - CRUD
+            </h1>
+            <p style={{ color: '#e5e7eb', fontSize: 16, fontWeight: 600 }}>
+              Total: {pessoas.length} pessoas
+            </p>
+          </div>
+        )}
+
+        {aba === 'login' && <Login onLogin={entrar} />}
+        {aba === 'admin' && <Admin token={token} />}
+        {(aba === 'compras' || aba === 'anuncio-compras') && (
+          <Compras
+            aba={aba}
+            tipoUsuario={tipoUsuario}
+            nomeLogado={nomeLogado}
+            usuario={usuario}
+            produtos={produtos}
+            carregarProdutos={carregarProdutos}
+          />
+        )}
+        {aba === 'cliente' && (
+          <Cliente
+            produtos={produtos}
+            temAcessoCliente={temAcesso('cliente')}
+            ehCliente={
+              tipoUsuario === 'cliente' || setoresUsuario.includes('cliente')
+            }
+            idPessoaLogada={idPessoaLogada}
+            token={token}
+            carregarProdutos={carregarProdutos}
+          />
+        )}
+        {aba === 'coordenador' && (
+          <Coordenador produtos={produtos} tipoUsuario={tipoUsuario} />
+        )}
+        <VendasPage
           aba={aba}
-          temPessoaLogada={Boolean(idPessoaLogada)}
           temAcesso={temAcesso}
-          paddingTop={espacamentoTopoAba(aba)}
-          onSelecionar={setAba}
-          onSair={sair}
-        />
-      )}
-
-      {aba === 'login' && <Login onLogin={entrar} />}
-      {aba === 'admin' && <Admin token={token} />}
-      <PerfilPage
-        aba={aba}
-        idPessoaLogada={idPessoaLogada}
-        pessoa={pessoaLogada}
-        nomeLogado={nomeLogado}
-        usuario={usuario}
-      />
-      {(aba === 'compras' || aba === 'anuncio-compras') && (
-        <Compras
-          aba={aba}
+          produtos={produtos}
+          pessoas={pessoas}
           tipoUsuario={tipoUsuario}
-          nomeLogado={nomeLogado}
-          usuario={usuario}
-          produtos={produtos}
           carregarProdutos={carregarProdutos}
         />
-      )}
-      {aba === 'cliente' && (
-        <Cliente
-          produtos={produtos}
-          temAcessoCliente={temAcesso('cliente')}
-          ehCliente={
-            tipoUsuario === 'cliente' || setoresUsuario.includes('cliente')
-          }
-          idPessoaLogada={idPessoaLogada}
-          token={token}
-          carregarProdutos={carregarProdutos}
-        />
-      )}
-      {aba === 'coordenador' && (
-        <Coordenador produtos={produtos} tipoUsuario={tipoUsuario} />
-      )}
-      <VendasPage
-        aba={aba}
-        temAcesso={temAcesso}
-        produtos={produtos}
-        pessoas={pessoas}
-        tipoUsuario={tipoUsuario}
-        carregarProdutos={carregarProdutos}
-      />
-      {(aba === 'anuncio' || aba === 'anuncio-marketing') && (
-        <Anuncio produtos={produtos} />
-      )}
+        {(aba === 'anuncio' || aba === 'anuncio-marketing') && (
+          <Anuncio produtos={produtos} />
+        )}
+      </div>
     </div>
   );
 }

@@ -89,16 +89,18 @@ export default function Anuncio({ produtos, onLeadSent }: AnuncioProps) {
                 alignSelf: 'flex-start',
               }}
             >
-              <img
-                src={produto.imagem_url || '/desenho.webp'}
-                alt={produto.nome}
-                style={{
-                  width: '100%',
-                  height: 140,
-                  objectFit: 'cover',
-                  borderRadius: 8,
-                }}
-              />
+              {produto.imagem_url && (
+                <img
+                  src={produto.imagem_url}
+                  alt={produto.nome}
+                  style={{
+                    width: '100%',
+                    height: 140,
+                    objectFit: 'cover',
+                    borderRadius: 8,
+                  }}
+                />
+              )}
               <h3 style={{ margin: '10px 0 4px 0' }}>{produto.nome}</h3>
               <p style={{ margin: '4px 0', fontWeight: 800, fontSize: 16 }}>
                 R$ {produto.preco}

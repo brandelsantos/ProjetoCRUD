@@ -75,7 +75,8 @@ export default function PerfilPage({
   if (!setor) return null;
 
   const corSetor = coresSetor[setor];
-  const fotoPerfil = perfil?.foto || '/desenho.webp';
+  const fotoPerfil =
+    perfil?.foto && perfil.foto !== '/desenho.webp' ? perfil.foto : null;
   const bioPerfil = perfil?.bio || '';
   const cargoPerfil = perfil?.cargo || '';
   const instaPerfil = perfil?.instagram || '';
@@ -104,17 +105,19 @@ export default function PerfilPage({
             textAlign: 'center',
           }}
         >
-          <img
-            src={perfil?.foto || fotoPerfil || '/desenho.webp'}
-            alt="Foto"
-            style={{
-              width: 120,
-              height: 120,
-              borderRadius: '50%',
-              objectFit: 'cover',
-              border: `3px solid ${corSetor}`,
-            }}
-          />
+          {fotoPerfil && (
+            <img
+              src={fotoPerfil}
+              alt="Foto"
+              style={{
+                width: 120,
+                height: 120,
+                borderRadius: '50%',
+                objectFit: 'cover',
+                border: `3px solid ${corSetor}`,
+              }}
+            />
+          )}
           <h3>{nomeLogado}</h3>
           <p style={{ color: corSetor, fontWeight: 700 }}>
             {cargoPerfil || setor}

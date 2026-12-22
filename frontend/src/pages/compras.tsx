@@ -214,15 +214,7 @@ export default function Compras({
           Nenhuma empresa em Manaus/AM ainda.
         </p>
       ) : (
-        <div
-          style={{
-            display: 'flex',
-            gap: 12,
-            flexWrap: 'wrap',
-            justifyContent: 'center',
-            alignItems: 'flex-start',
-          }}
-        >
+        <div className="compras-fornecedores-grid">
           {Object.entries(empresas).map(([empresa, itens]) => (
             <div
               key={empresa}
@@ -230,11 +222,9 @@ export default function Compras({
                 background: '#1f2028',
                 padding: 16,
                 borderRadius: 12,
-                width: 320,
                 border: '1px solid #8b5cf6',
-                height: 'auto',
-                alignSelf: 'flex-start',
               }}
+              className="compras-fornecedor-card"
             >
               <h3 style={{ marginTop: 0 }}>{empresa}</h3>
               <p style={{ color: '#c4b5fd', fontSize: 13 }}>

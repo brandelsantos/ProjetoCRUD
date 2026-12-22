@@ -195,16 +195,18 @@ function ClienteLoja({
                       borderRadius: 12,
                     }}
                   >
-                    <img
-                      src={produto.imagem_url || '/desenho.webp'}
-                      alt={produto.nome}
-                      style={{
-                        width: '100%',
-                        height: 160,
-                        objectFit: 'cover',
-                        borderRadius: 8,
-                      }}
-                    />
+                    {produto.imagem_url && (
+                      <img
+                        src={produto.imagem_url}
+                        alt={produto.nome}
+                        style={{
+                          width: '100%',
+                          height: 160,
+                          objectFit: 'cover',
+                          borderRadius: 8,
+                        }}
+                      />
+                    )}
                     <h3>{produto.nome}</h3>
                     {produto.descricao && (
                       <p style={{ color: '#9ca3af' }}>{produto.descricao}</p>

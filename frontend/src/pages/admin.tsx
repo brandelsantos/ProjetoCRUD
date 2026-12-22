@@ -159,7 +159,7 @@ export default function Admin({ token }: AdminProps) {
   const [mensagem, setMensagem] = useState('');
   const [carregando, setCarregando] = useState(false);
   const [perfilId, setPerfilId] = useState<number | null>(null);
-  const [foto, setFoto] = useState('/desenho.webp');
+  const [foto, setFoto] = useState('');
   const [bio, setBio] = useState('');
   const [cargo, setCargo] = useState('');
   const [instagram, setInstagram] = useState('');
@@ -299,13 +299,13 @@ export default function Admin({ token }: AdminProps) {
     try {
       const res = await fetch(`${BASE}/perfil/${pessoaId}`);
       const data = await res.json();
-      setFoto(data?.foto || '/desenho.webp');
+      setFoto(data?.foto === '/desenho.webp' ? '' : data?.foto || '');
       setBio(data?.bio || '');
       setCargo(data?.cargo || '');
       setInstagram(data?.instagram || '');
       setWhatsapp(data?.whatsapp || '');
     } catch {
-      setFoto('/desenho.webp');
+      setFoto('');
       setBio('');
       setCargo('');
       setInstagram('');
@@ -510,7 +510,8 @@ export default function Admin({ token }: AdminProps) {
         </div>
         {perfilId && (
           <div style={{ textAlign: 'center', marginTop: 14 }}>
-            <img src={foto} alt="Foto" style={{ width: 80, height: 80, borderRadius: '50%', objectFit: 'cover' }} /><br /><br />
+            {foto && foto !== '/desenho.webp' && <img src={foto} alt="Foto" style={{ width: 80, height: 80, borderRadius: '50%', objectFit: 'cover' }} />}
+            <br /><br />
             <input placeholder="Link da foto" value={foto} onChange={(e) => setFoto(e.target.value)} /><br />
             <input placeholder="Cargo" value={cargo} onChange={(e) => setCargo(e.target.value)} /><br />
             <input placeholder="Instagram" value={instagram} onChange={(e) => setInstagram(e.target.value)} /><br />

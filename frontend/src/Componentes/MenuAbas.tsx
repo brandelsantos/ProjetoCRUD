@@ -8,41 +8,18 @@ type MenuItem = {
 
 type MenuAbasProps = Readonly<{
   aba: string;
-  temPessoaLogada: boolean;
   temAcesso: (setor: string) => boolean;
-  paddingTop: number;
   onSelecionar: (aba: string) => void;
   onSair: () => void;
 }>;
 
 export default function MenuAbas({
   aba,
-  temPessoaLogada,
   temAcesso,
-  paddingTop,
   onSelecionar,
   onSair,
 }: MenuAbasProps) {
   const abas: MenuItem[] = [
-    {
-      aba: 'perfil',
-      label: '👤 Meu Perfil',
-      visible:
-        temPessoaLogada &&
-        !temAcesso('cliente') &&
-        !temAcesso('marketing') &&
-        !temAcesso('compras') &&
-        !temAcesso('vendas'),
-      cor: '#14b8a6',
-      ativa: '#0f766e',
-    },
-    {
-      aba: 'perfil-compras',
-      label: 'Perfil Compras',
-      visible: temAcesso('compras'),
-      cor: '#8b5cf6',
-      ativa: '#6d28d9',
-    },
     {
       aba: 'compras',
       label: 'Compras',
@@ -65,13 +42,6 @@ export default function MenuAbas({
       ativa: '#92400e',
     },
     {
-      aba: 'perfil-vendas',
-      label: 'Perfil Vendas',
-      visible: temAcesso('vendas'),
-      cor: '#22c55e',
-      ativa: '#15803d',
-    },
-    {
       aba: 'vendas',
       label: 'Vendas',
       visible: temAcesso('vendas'),
@@ -84,13 +54,6 @@ export default function MenuAbas({
       visible: temAcesso('vendas'),
       cor: '#22c55e',
       ativa: '#15803d',
-    },
-    {
-      aba: 'perfil-marketing',
-      label: 'Perfil Marketing',
-      visible: temAcesso('marketing'),
-      cor: '#ec4899',
-      ativa: '#be185d',
     },
     {
       aba: 'anuncio-marketing',
@@ -116,25 +79,15 @@ export default function MenuAbas({
   ];
 
   return (
-    <div
-      style={{
-        display: 'flex',
-        flexWrap: 'wrap',
-        gap: 8,
-        justifyContent: 'center',
-        marginBottom: 16,
-        paddingTop,
-      }}
-    >
+    <nav className="menu-abas" aria-label="Navegação por setor">
       {abas
         .filter((item) => item.visible)
         .map((item) => (
           <button
             key={item.aba}
             onClick={() => onSelecionar(item.aba)}
+            aria-current={aba === item.aba ? 'page' : undefined}
             style={{
-              flexShrink: 0,
-              whiteSpace: 'nowrap',
               background: aba === item.aba ? item.ativa : item.cor,
               color: '#fff',
               border: 'none',
@@ -159,6 +112,6 @@ export default function MenuAbas({
       >
         Sair
       </button>
-    </div>
+    </nav>
   );
 }
