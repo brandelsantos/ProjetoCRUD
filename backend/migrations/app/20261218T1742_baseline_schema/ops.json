@@ -1,0 +1,1519 @@
+[
+  {
+    "id": "schema.public",
+    "label": "Create schema \"public\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres"
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "Create schema \"public\"",
+        "sql": "CREATE SCHEMA IF NOT EXISTS \"public\"",
+        "params": []
+      }
+    ],
+    "postcheck": []
+  },
+  {
+    "id": "table.acessos_perfil",
+    "label": "Create table \"acessos_perfil\"",
+    "summary": "Creates table \"acessos_perfil\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "acessos_perfil"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"acessos_perfil\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"acessos_perfil\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"acessos_perfil\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"acessos_perfil\"",
+        "sql": "CREATE TABLE \"public\".\"acessos_perfil\" (\n  \"criado_em\" timestamp(6) DEFAULT (now()),\n  \"id\" SERIAL NOT NULL,\n  \"perfil_id\" int4,\n  \"perfil_nome\" character varying(100),\n  \"quem_viu_id\" int4,\n  \"quem_viu_nome\" character varying(100),\n  CONSTRAINT \"acessos_perfil_pkey\" PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"acessos_perfil\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"acessos_perfil\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"acessos_perfil\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.compras",
+    "label": "Create table \"compras\"",
+    "summary": "Creates table \"compras\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "compras"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"compras\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"compras\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"compras\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"compras\"",
+        "sql": "CREATE TABLE \"public\".\"compras\" (\n  \"id\" SERIAL NOT NULL,\n  \"item\" character varying(100) NOT NULL,\n  \"preco\" numeric(10,2),\n  \"quantidade\" int4 NOT NULL,\n  \"setor\" character varying(50) DEFAULT 'compras',\n  CONSTRAINT \"compras_pkey\" PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"compras\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"compras\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"compras\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.fornecedores",
+    "label": "Create table \"fornecedores\"",
+    "summary": "Creates table \"fornecedores\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "fornecedores"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"fornecedores\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"fornecedores\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"fornecedores\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"fornecedores\"",
+        "sql": "CREATE TABLE \"public\".\"fornecedores\" (\n  \"bairro\" character varying(100),\n  \"cep\" character varying(9),\n  \"cidade\" character varying(100),\n  \"cnpj\" character varying(20),\n  \"email\" character varying(100),\n  \"endereco\" character varying(255),\n  \"estado\" character(2),\n  \"id\" SERIAL NOT NULL,\n  \"nome\" character varying(150) NOT NULL,\n  \"telefone\" character varying(30),\n  CONSTRAINT \"fornecedores_pkey\" PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"fornecedores\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"fornecedores\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"fornecedores\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.leads",
+    "label": "Create table \"leads\"",
+    "summary": "Creates table \"leads\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "leads"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"leads\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"leads\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"leads\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"leads\"",
+        "sql": "CREATE TABLE \"public\".\"leads\" (\n  \"criado_em\" timestamp(6) DEFAULT (now()),\n  \"id\" SERIAL NOT NULL,\n  \"nome\" character varying(100) NOT NULL,\n  \"precisa\" character varying(100) NOT NULL,\n  \"whatsapp\" character varying(20) NOT NULL,\n  CONSTRAINT \"leads_pkey\" PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"leads\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"leads\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"leads\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.marketing",
+    "label": "Create table \"marketing\"",
+    "summary": "Creates table \"marketing\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "marketing"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"marketing\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"marketing\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"marketing\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"marketing\"",
+        "sql": "CREATE TABLE \"public\".\"marketing\" (\n  \"id\" SERIAL NOT NULL,\n  \"item\" character varying(100) NOT NULL,\n  \"preco\" numeric(10,2),\n  \"quantidade\" int4 NOT NULL,\n  \"setor\" character varying(50) DEFAULT 'marketing',\n  CONSTRAINT \"marketing_pkey\" PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"marketing\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"marketing\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"marketing\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.meta_vendas",
+    "label": "Create table \"meta_vendas\"",
+    "summary": "Creates table \"meta_vendas\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "meta_vendas"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"meta_vendas\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"meta_vendas\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"meta_vendas\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"meta_vendas\"",
+        "sql": "CREATE TABLE \"public\".\"meta_vendas\" (\n  \"atualizado_em\" timestamp(6) DEFAULT (now()),\n  \"id\" int4 DEFAULT 1 NOT NULL,\n  \"valor\" numeric(10,2) DEFAULT '10000'::numeric(10,2) NOT NULL,\n  CONSTRAINT \"meta_vendas_pkey\" PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"meta_vendas\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"meta_vendas\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"meta_vendas\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.pedido_itens",
+    "label": "Create table \"pedido_itens\"",
+    "summary": "Creates table \"pedido_itens\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "pedido_itens"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"pedido_itens\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"pedido_itens\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"pedido_itens\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"pedido_itens\"",
+        "sql": "CREATE TABLE \"public\".\"pedido_itens\" (\n  \"id\" SERIAL NOT NULL,\n  \"pedido_id\" int4 NOT NULL,\n  \"preco_unitario\" numeric(10,2) NOT NULL,\n  \"produto_id\" int4,\n  \"produto_nome\" character varying(100) NOT NULL,\n  \"quantidade\" int4 NOT NULL,\n  \"subtotal\" numeric(10,2) NOT NULL,\n  CONSTRAINT \"pedido_itens_pkey\" PRIMARY KEY (\"id\"),\n  CONSTRAINT \"pedido_itens_quantidade_check\" CHECK ((quantidade > 0))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"pedido_itens\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"pedido_itens\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"pedido_itens\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.pedidos",
+    "label": "Create table \"pedidos\"",
+    "summary": "Creates table \"pedidos\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "pedidos"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"pedidos\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"pedidos\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"pedidos\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"pedidos\"",
+        "sql": "CREATE TABLE \"public\".\"pedidos\" (\n  \"cliente_nome\" character varying(100) NOT NULL,\n  \"criado_em\" timestamptz(6) DEFAULT (now()) NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"pessoa_id\" int4,\n  \"status\" character varying(20) DEFAULT 'confirmado' NOT NULL,\n  \"valor_total\" numeric(10,2) DEFAULT '0'::numeric(10,2) NOT NULL,\n  CONSTRAINT \"pedidos_pkey\" PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"pedidos\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"pedidos\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"pedidos\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.perfil_usuario",
+    "label": "Create table \"perfil_usuario\"",
+    "summary": "Creates table \"perfil_usuario\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "perfil_usuario"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"perfil_usuario\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"perfil_usuario\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"perfil_usuario\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"perfil_usuario\"",
+        "sql": "CREATE TABLE \"public\".\"perfil_usuario\" (\n  \"bio\" text,\n  \"cargo\" character varying(100),\n  \"foto\" character varying(255),\n  \"id\" SERIAL NOT NULL,\n  \"instagram\" character varying(100),\n  \"pessoa_id\" int4,\n  \"whatsapp\" character varying(20),\n  CONSTRAINT \"perfil_usuario_pkey\" PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"perfil_usuario\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"perfil_usuario\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"perfil_usuario\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.pessoas",
+    "label": "Create table \"pessoas\"",
+    "summary": "Creates table \"pessoas\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "pessoas"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"pessoas\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"pessoas\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"pessoas\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"pessoas\"",
+        "sql": "CREATE TABLE \"public\".\"pessoas\" (\n  \"email\" character varying(100) NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"idade\" int4,\n  \"nome\" character varying(100) NOT NULL,\n  \"senha\" character varying(100),\n  \"setor\" character varying(20) DEFAULT 'admin',\n  \"setores\" text[] DEFAULT ARRAY['admin']::text[],\n  \"telefone\" character varying(20),\n  \"usuario\" character varying(50),\n  CONSTRAINT \"pessoas_pkey\" PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"pessoas\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"pessoas\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"pessoas\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.produto_fornecedores",
+    "label": "Create table \"produto_fornecedores\"",
+    "summary": "Creates table \"produto_fornecedores\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "produto_fornecedores"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"produto_fornecedores\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"produto_fornecedores\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"produto_fornecedores\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"produto_fornecedores\"",
+        "sql": "CREATE TABLE \"public\".\"produto_fornecedores\" (\n  \"fornecedor_id\" int4 NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"prazo_entrega_dias\" int4,\n  \"preco_atacado\" numeric(10,2) NOT NULL,\n  \"produto_id\" int4 NOT NULL,\n  \"quantidade_minima\" int4 DEFAULT 50,\n  CONSTRAINT \"produto_fornecedores_pkey\" PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"produto_fornecedores\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"produto_fornecedores\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"produto_fornecedores\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.produtos",
+    "label": "Create table \"produtos\"",
+    "summary": "Creates table \"produtos\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "produtos"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"produtos\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"produtos\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"produtos\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"produtos\"",
+        "sql": "CREATE TABLE \"public\".\"produtos\" (\n  \"criado_em\" timestamptz(6) DEFAULT (now()),\n  \"descricao\" text DEFAULT '',\n  \"id\" SERIAL NOT NULL,\n  \"imagem_url\" text DEFAULT '',\n  \"nome\" character varying(100) NOT NULL,\n  \"preco\" numeric(10,2) NOT NULL,\n  \"quantidade\" int4 DEFAULT 0,\n  \"setor\" character varying(20) DEFAULT 'vendas',\n  CONSTRAINT \"produtos_pkey\" PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"produtos\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"produtos\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"produtos\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.solicitacoes_compras",
+    "label": "Create table \"solicitacoes_compras\"",
+    "summary": "Creates table \"solicitacoes_compras\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "solicitacoes_compras"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"solicitacoes_compras\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"solicitacoes_compras\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"solicitacoes_compras\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"solicitacoes_compras\"",
+        "sql": "CREATE TABLE \"public\".\"solicitacoes_compras\" (\n  \"criado_em\" timestamp(6) DEFAULT (now()),\n  \"empresa\" character varying(100),\n  \"fornecedor_id\" int4,\n  \"id\" SERIAL NOT NULL,\n  \"preco_atacado\" numeric(10,2),\n  \"produto_id\" int4,\n  \"produto_nome\" character varying(100),\n  \"quantidade\" int4,\n  \"solicitado_por\" character varying(100),\n  \"status\" character varying(20) DEFAULT 'pendente',\n  \"valor_total\" numeric(10,2),\n  CONSTRAINT \"solicitacoes_compras_pkey\" PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"solicitacoes_compras\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"solicitacoes_compras\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"solicitacoes_compras\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.usuarios",
+    "label": "Create table \"usuarios\"",
+    "summary": "Creates table \"usuarios\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "usuarios"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"usuarios\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"usuarios\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"usuarios\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"usuarios\"",
+        "sql": "CREATE TABLE \"public\".\"usuarios\" (\n  \"id\" SERIAL NOT NULL,\n  \"senha\" character varying(100) NOT NULL,\n  \"tipo\" character varying(20) NOT NULL,\n  \"usuario\" character varying(50) NOT NULL,\n  CONSTRAINT \"usuarios_pkey\" PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"usuarios\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"usuarios\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"usuarios\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.vendas",
+    "label": "Create table \"vendas\"",
+    "summary": "Creates table \"vendas\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "vendas"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"vendas\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"vendas\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"vendas\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"vendas\"",
+        "sql": "CREATE TABLE \"public\".\"vendas\" (\n  \"id\" SERIAL NOT NULL,\n  \"item\" character varying(100) NOT NULL,\n  \"preco\" numeric(10,2),\n  \"quantidade\" int4 NOT NULL,\n  \"setor\" character varying(50) DEFAULT 'vendas',\n  CONSTRAINT \"vendas_pkey\" PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"vendas\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"vendas\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"vendas\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.vendas_realizadas",
+    "label": "Create table \"vendas_realizadas\"",
+    "summary": "Creates table \"vendas_realizadas\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "vendas_realizadas"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"vendas_realizadas\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"vendas_realizadas\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"vendas_realizadas\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"vendas_realizadas\"",
+        "sql": "CREATE TABLE \"public\".\"vendas_realizadas\" (\n  \"criado_em\" timestamp(6) DEFAULT (now()),\n  \"id\" SERIAL NOT NULL,\n  \"produto_id\" int4,\n  \"produto_nome\" character varying(100),\n  \"quantidade\" int4 DEFAULT 1 NOT NULL,\n  \"valor_total\" numeric(10,2) DEFAULT '0'::numeric(10,2) NOT NULL,\n  \"vendedor_id\" int4,\n  \"vendedor_nome\" text,\n  CONSTRAINT \"vendas_realizadas_pkey\" PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"vendas_realizadas\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"vendas_realizadas\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"vendas_realizadas\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "unique.produto_fornecedores.produto_fornecedores_produto_id_fornecedor_id_key",
+    "label": "Add unique constraint on \"produto_fornecedores\" (produto_id, fornecedor_id)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "produto_fornecedores_produto_id_fornecedor_id_key",
+        "table": "produto_fornecedores"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"produto_fornecedores_produto_id_fornecedor_id_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "produto_fornecedores_produto_id_fornecedor_id_key",
+          "public",
+          "\"public\".\"produto_fornecedores\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"produto_fornecedores_produto_id_fornecedor_id_key\" on \"produto_fornecedores\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"produto_fornecedores_produto_id_fornecedor_id_key\"",
+        "sql": "ALTER TABLE \"public\".\"produto_fornecedores\" ADD CONSTRAINT \"produto_fornecedores_produto_id_fornecedor_id_key\" UNIQUE (\"produto_id\", \"fornecedor_id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"produto_fornecedores_produto_id_fornecedor_id_key\" exists on (produto_id, fornecedor_id)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "produto_fornecedores_produto_id_fornecedor_id_key",
+          "public",
+          "\"public\".\"produto_fornecedores\"",
+          "u",
+          "[\"produto_id\",\"fornecedor_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.produtos.produtos_nome_key",
+    "label": "Add unique constraint on \"produtos\" (nome)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "produtos_nome_key",
+        "table": "produtos"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"produtos_nome_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "produtos_nome_key",
+          "public",
+          "\"public\".\"produtos\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"produtos_nome_key\" on \"produtos\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"produtos_nome_key\"",
+        "sql": "ALTER TABLE \"public\".\"produtos\" ADD CONSTRAINT \"produtos_nome_key\" UNIQUE (\"nome\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"produtos_nome_key\" exists on (nome)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "produtos_nome_key",
+          "public",
+          "\"public\".\"produtos\"",
+          "u",
+          "[\"nome\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.usuarios.usuarios_usuario_key",
+    "label": "Add unique constraint on \"usuarios\" (usuario)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "usuarios_usuario_key",
+        "table": "usuarios"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"usuarios_usuario_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "usuarios_usuario_key",
+          "public",
+          "\"public\".\"usuarios\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"usuarios_usuario_key\" on \"usuarios\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"usuarios_usuario_key\"",
+        "sql": "ALTER TABLE \"public\".\"usuarios\" ADD CONSTRAINT \"usuarios_usuario_key\" UNIQUE (\"usuario\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"usuarios_usuario_key\" exists on (usuario)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "usuarios_usuario_key",
+          "public",
+          "\"public\".\"usuarios\"",
+          "u",
+          "[\"usuario\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.acessos_perfil.acessos_perfil_perfil_id_fkey",
+    "label": "Add foreign key \"acessos_perfil_perfil_id_fkey\" on \"acessos_perfil\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "acessos_perfil_perfil_id_fkey",
+        "table": "acessos_perfil"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"acessos_perfil_perfil_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "acessos_perfil_perfil_id_fkey",
+          "public",
+          "\"public\".\"acessos_perfil\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"acessos_perfil_perfil_id_fkey\" on \"acessos_perfil\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"acessos_perfil_perfil_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"acessos_perfil\"\nADD CONSTRAINT \"acessos_perfil_perfil_id_fkey\"\nFOREIGN KEY (\"perfil_id\")\nREFERENCES \"public\".\"perfil_usuario\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"acessos_perfil_perfil_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "acessos_perfil_perfil_id_fkey",
+          "public",
+          "\"public\".\"acessos_perfil\"",
+          "f",
+          "[\"perfil_id\"]",
+          "\"public\".\"perfil_usuario\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.acessos_perfil.acessos_perfil_quem_viu_id_fkey",
+    "label": "Add foreign key \"acessos_perfil_quem_viu_id_fkey\" on \"acessos_perfil\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "acessos_perfil_quem_viu_id_fkey",
+        "table": "acessos_perfil"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"acessos_perfil_quem_viu_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "acessos_perfil_quem_viu_id_fkey",
+          "public",
+          "\"public\".\"acessos_perfil\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"acessos_perfil_quem_viu_id_fkey\" on \"acessos_perfil\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"acessos_perfil_quem_viu_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"acessos_perfil\"\nADD CONSTRAINT \"acessos_perfil_quem_viu_id_fkey\"\nFOREIGN KEY (\"quem_viu_id\")\nREFERENCES \"public\".\"pessoas\" (\"id\")\nON DELETE SET NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"acessos_perfil_quem_viu_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "acessos_perfil_quem_viu_id_fkey",
+          "public",
+          "\"public\".\"acessos_perfil\"",
+          "f",
+          "[\"quem_viu_id\"]",
+          "\"public\".\"pessoas\"",
+          "[\"id\"]",
+          "n",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.pedido_itens.pedido_itens_pedido_id_fkey",
+    "label": "Add foreign key \"pedido_itens_pedido_id_fkey\" on \"pedido_itens\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "pedido_itens_pedido_id_fkey",
+        "table": "pedido_itens"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"pedido_itens_pedido_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "pedido_itens_pedido_id_fkey",
+          "public",
+          "\"public\".\"pedido_itens\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"pedido_itens_pedido_id_fkey\" on \"pedido_itens\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"pedido_itens_pedido_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"pedido_itens\"\nADD CONSTRAINT \"pedido_itens_pedido_id_fkey\"\nFOREIGN KEY (\"pedido_id\")\nREFERENCES \"public\".\"pedidos\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"pedido_itens_pedido_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "pedido_itens_pedido_id_fkey",
+          "public",
+          "\"public\".\"pedido_itens\"",
+          "f",
+          "[\"pedido_id\"]",
+          "\"public\".\"pedidos\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.pedido_itens.pedido_itens_produto_id_fkey",
+    "label": "Add foreign key \"pedido_itens_produto_id_fkey\" on \"pedido_itens\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "pedido_itens_produto_id_fkey",
+        "table": "pedido_itens"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"pedido_itens_produto_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "pedido_itens_produto_id_fkey",
+          "public",
+          "\"public\".\"pedido_itens\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"pedido_itens_produto_id_fkey\" on \"pedido_itens\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"pedido_itens_produto_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"pedido_itens\"\nADD CONSTRAINT \"pedido_itens_produto_id_fkey\"\nFOREIGN KEY (\"produto_id\")\nREFERENCES \"public\".\"produtos\" (\"id\")\nON DELETE SET NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"pedido_itens_produto_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "pedido_itens_produto_id_fkey",
+          "public",
+          "\"public\".\"pedido_itens\"",
+          "f",
+          "[\"produto_id\"]",
+          "\"public\".\"produtos\"",
+          "[\"id\"]",
+          "n",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.pedidos.pedidos_pessoa_id_fkey",
+    "label": "Add foreign key \"pedidos_pessoa_id_fkey\" on \"pedidos\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "pedidos_pessoa_id_fkey",
+        "table": "pedidos"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"pedidos_pessoa_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "pedidos_pessoa_id_fkey",
+          "public",
+          "\"public\".\"pedidos\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"pedidos_pessoa_id_fkey\" on \"pedidos\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"pedidos_pessoa_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"pedidos\"\nADD CONSTRAINT \"pedidos_pessoa_id_fkey\"\nFOREIGN KEY (\"pessoa_id\")\nREFERENCES \"public\".\"pessoas\" (\"id\")\nON DELETE SET NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"pedidos_pessoa_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "pedidos_pessoa_id_fkey",
+          "public",
+          "\"public\".\"pedidos\"",
+          "f",
+          "[\"pessoa_id\"]",
+          "\"public\".\"pessoas\"",
+          "[\"id\"]",
+          "n",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.perfil_usuario.perfil_usuario_pessoa_id_fkey",
+    "label": "Add foreign key \"perfil_usuario_pessoa_id_fkey\" on \"perfil_usuario\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "perfil_usuario_pessoa_id_fkey",
+        "table": "perfil_usuario"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"perfil_usuario_pessoa_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "perfil_usuario_pessoa_id_fkey",
+          "public",
+          "\"public\".\"perfil_usuario\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"perfil_usuario_pessoa_id_fkey\" on \"perfil_usuario\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"perfil_usuario_pessoa_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"perfil_usuario\"\nADD CONSTRAINT \"perfil_usuario_pessoa_id_fkey\"\nFOREIGN KEY (\"pessoa_id\")\nREFERENCES \"public\".\"pessoas\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"perfil_usuario_pessoa_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "perfil_usuario_pessoa_id_fkey",
+          "public",
+          "\"public\".\"perfil_usuario\"",
+          "f",
+          "[\"pessoa_id\"]",
+          "\"public\".\"pessoas\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.produto_fornecedores.produto_fornecedores_fornecedor_id_fkey",
+    "label": "Add foreign key \"produto_fornecedores_fornecedor_id_fkey\" on \"produto_fornecedores\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "produto_fornecedores_fornecedor_id_fkey",
+        "table": "produto_fornecedores"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"produto_fornecedores_fornecedor_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "produto_fornecedores_fornecedor_id_fkey",
+          "public",
+          "\"public\".\"produto_fornecedores\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"produto_fornecedores_fornecedor_id_fkey\" on \"produto_fornecedores\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"produto_fornecedores_fornecedor_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"produto_fornecedores\"\nADD CONSTRAINT \"produto_fornecedores_fornecedor_id_fkey\"\nFOREIGN KEY (\"fornecedor_id\")\nREFERENCES \"public\".\"fornecedores\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"produto_fornecedores_fornecedor_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "produto_fornecedores_fornecedor_id_fkey",
+          "public",
+          "\"public\".\"produto_fornecedores\"",
+          "f",
+          "[\"fornecedor_id\"]",
+          "\"public\".\"fornecedores\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.produto_fornecedores.produto_fornecedores_produto_id_fkey",
+    "label": "Add foreign key \"produto_fornecedores_produto_id_fkey\" on \"produto_fornecedores\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "produto_fornecedores_produto_id_fkey",
+        "table": "produto_fornecedores"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"produto_fornecedores_produto_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "produto_fornecedores_produto_id_fkey",
+          "public",
+          "\"public\".\"produto_fornecedores\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"produto_fornecedores_produto_id_fkey\" on \"produto_fornecedores\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"produto_fornecedores_produto_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"produto_fornecedores\"\nADD CONSTRAINT \"produto_fornecedores_produto_id_fkey\"\nFOREIGN KEY (\"produto_id\")\nREFERENCES \"public\".\"produtos\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"produto_fornecedores_produto_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "produto_fornecedores_produto_id_fkey",
+          "public",
+          "\"public\".\"produto_fornecedores\"",
+          "f",
+          "[\"produto_id\"]",
+          "\"public\".\"produtos\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.solicitacoes_compras.solicitacoes_compras_fornecedor_id_fkey",
+    "label": "Add foreign key \"solicitacoes_compras_fornecedor_id_fkey\" on \"solicitacoes_compras\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "solicitacoes_compras_fornecedor_id_fkey",
+        "table": "solicitacoes_compras"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"solicitacoes_compras_fornecedor_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "solicitacoes_compras_fornecedor_id_fkey",
+          "public",
+          "\"public\".\"solicitacoes_compras\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"solicitacoes_compras_fornecedor_id_fkey\" on \"solicitacoes_compras\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"solicitacoes_compras_fornecedor_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"solicitacoes_compras\"\nADD CONSTRAINT \"solicitacoes_compras_fornecedor_id_fkey\"\nFOREIGN KEY (\"fornecedor_id\")\nREFERENCES \"public\".\"fornecedores\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"solicitacoes_compras_fornecedor_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "solicitacoes_compras_fornecedor_id_fkey",
+          "public",
+          "\"public\".\"solicitacoes_compras\"",
+          "f",
+          "[\"fornecedor_id\"]",
+          "\"public\".\"fornecedores\"",
+          "[\"id\"]",
+          "a",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.solicitacoes_compras.solicitacoes_compras_produto_id_fkey",
+    "label": "Add foreign key \"solicitacoes_compras_produto_id_fkey\" on \"solicitacoes_compras\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "solicitacoes_compras_produto_id_fkey",
+        "table": "solicitacoes_compras"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"solicitacoes_compras_produto_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "solicitacoes_compras_produto_id_fkey",
+          "public",
+          "\"public\".\"solicitacoes_compras\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"solicitacoes_compras_produto_id_fkey\" on \"solicitacoes_compras\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"solicitacoes_compras_produto_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"solicitacoes_compras\"\nADD CONSTRAINT \"solicitacoes_compras_produto_id_fkey\"\nFOREIGN KEY (\"produto_id\")\nREFERENCES \"public\".\"produtos\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"solicitacoes_compras_produto_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "solicitacoes_compras_produto_id_fkey",
+          "public",
+          "\"public\".\"solicitacoes_compras\"",
+          "f",
+          "[\"produto_id\"]",
+          "\"public\".\"produtos\"",
+          "[\"id\"]",
+          "a",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.vendas_realizadas.vendas_realizadas_produto_id_fkey",
+    "label": "Add foreign key \"vendas_realizadas_produto_id_fkey\" on \"vendas_realizadas\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "vendas_realizadas_produto_id_fkey",
+        "table": "vendas_realizadas"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"vendas_realizadas_produto_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "vendas_realizadas_produto_id_fkey",
+          "public",
+          "\"public\".\"vendas_realizadas\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"vendas_realizadas_produto_id_fkey\" on \"vendas_realizadas\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"vendas_realizadas_produto_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"vendas_realizadas\"\nADD CONSTRAINT \"vendas_realizadas_produto_id_fkey\"\nFOREIGN KEY (\"produto_id\")\nREFERENCES \"public\".\"produtos\" (\"id\")\nON DELETE SET NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"vendas_realizadas_produto_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "vendas_realizadas_produto_id_fkey",
+          "public",
+          "\"public\".\"vendas_realizadas\"",
+          "f",
+          "[\"produto_id\"]",
+          "\"public\".\"produtos\"",
+          "[\"id\"]",
+          "n",
+          "a"
+        ]
+      }
+    ]
+  }
+]

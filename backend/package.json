@@ -4,17 +4,39 @@
   "description": "",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js",
-    "dev": "node server.js"
+    "start": "node --import tsx server-prisma.js",
+    "dev": "node --import tsx server-prisma.js",
+    "contract:emit": "prisma contract emit",
+    "db:plan": "prisma migration plan",
+    "db:migrate": "prisma db migrate",
+    "db:verify": "prisma db verify",
+    "db:sign": "prisma db sign",
+    "db:seed": "node --import tsx src/prisma/seed.js"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {
+    "@prisma/client": "^7.10.1",
+    "@prisma/orm-family-sql": "8.0.0-rc.29",
+    "@prisma/orm-framework": "8.0.0-rc.29",
+    "@prisma/orm-postgres": "8.0.0-rc.29",
+    "@prisma/orm-target-postgres": "8.0.0-rc.29",
+    "@prisma/orm-toolchain": "8.0.0-rc.29",
+    "@types/pg": "^8.23.1",
     "cors": "^2.8.6",
     "dotenv": "^18.0.10",
     "express": "^5.3.0",
-    "pg": "^8.23.1"
+    "pg": "^8.23.1",
+    "temporal-polyfill": "^1.0.9",
+    "tsx": "^4.23.16"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "prisma": "8.0.0-rc.45"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true
   }
 }

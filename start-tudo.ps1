@@ -1,5 +1,5 @@
 Set-Location "$PSScriptRoot"
-docker compose up -d
+docker compose up -d db
 Write-Host "Esperando o banco ficar pronto..."
 Start-Sleep -Seconds 5
 
