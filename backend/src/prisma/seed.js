@@ -1,6 +1,9 @@
 require("dotenv").config();
 
 const { db } = require("./db.ts");
+const { BigNumber } = require("@prisma/orm-postgres/runtime");
+
+const decimal = (value) => new BigNumber(String(value));
 
 async function ensure(model, where, data) {
   const existing = await model.where(where).first();
@@ -18,7 +21,7 @@ async function seed(client) {
   for (const [nome, preco, descricao] of products) {
     await ensure(client.Produtos, { nome }, {
       nome,
-      preco,
+      preco: decimal(preco),
       quantidade: 50,
       descricao,
       setor: "vendas",
@@ -28,6 +31,7 @@ async function seed(client) {
   for (const [usuario, tipo] of [
     ["admin", "admin"],
     ["compras", "compras"],
+    ["fornecimentos", "fornecimentos"],
     ["vendas", "vendas"],
     ["marketing", "marketing"],
     ["coordenador", "coordenador"],
@@ -36,7 +40,7 @@ async function seed(client) {
     await ensure(client.Usuarios, { usuario }, { usuario, senha: "1234", tipo });
   }
 
-  await ensure(client.MetaVendas, { id: 1 }, { id: 1, valor: 10000 });
+  await ensure(client.MetaVendas, { id: 1 }, { id: 1, valor: decimal(10000) });
 
   const suppliers = [
     ["Atacadão Manaus", "(92) 99999-0001", "Distrito Industrial"],
@@ -74,7 +78,7 @@ async function seed(client) {
       await client.ProdutoFornecedores.create({
         produtoId: product.id,
         fornecedorId: supplier.id,
-        precoAtacado: price,
+        precoAtacado: decimal(price),
         quantidadeMinima: minimum,
         prazoEntregaDias: 180,
       });

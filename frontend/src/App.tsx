@@ -6,6 +6,7 @@ import Anuncio from './pages/anuncio';
 import Cliente from './pages/cliente';
 import Compras from './pages/compras';
 import Coordenador from './pages/coordenador';
+import Fornecimentos from './pages/fornecimentos';
 import Login from './pages/Login';
 import VendasPage from './pages/vendas';
 
@@ -44,6 +45,7 @@ function abaInicialLogin(tipo: string, setores: string[]) {
   const abasPorSetor: Record<string, string> = {
     cliente: 'cliente',
     compras: 'compras',
+    fornecimentos: 'fornecimentos',
     marketing: 'anuncio-marketing',
     vendas: 'vendas',
     coordenador: 'coordenador',
@@ -252,6 +254,15 @@ export default function App() {
         )}
         {aba === 'coordenador' && (
           <Coordenador produtos={produtos} tipoUsuario={tipoUsuario} />
+        )}
+        {aba === 'fornecimentos' && (
+          <Fornecimentos
+            aba="fornecimentos"
+            temAcesso={
+              temAcesso('fornecimentos') || temAcesso('coordenador')
+            }
+            token={token}
+          />
         )}
         <VendasPage
           aba={aba}

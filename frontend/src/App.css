@@ -1,6 +1,4 @@
-@import "tailwindcss";
-
-/* SEU CSS ANTIGO - MANTIDO, NÃO APAGUEI NADA */
+@import 'tailwindcss';
 
 .perfil img {
   width: 90px;
@@ -44,7 +42,8 @@ h1 {
   text-shadow: 0 2px 10px rgba(0, 0, 0, 0.6);
 }
 
-p, li {
+p,
+li {
   color: #e5e7eb !important;
   font-size: 17px;
 }

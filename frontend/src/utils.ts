@@ -48,6 +48,7 @@ export function abaInicialLogin(tipo: string, possuiPessoa: boolean) {
   if (tipo === 'compras') return 'perfil-compras';
   if (tipo === 'vendas') return 'perfil-vendas';
   if (tipo === 'coordenador') return 'coordenador';
+  if (tipo === 'fornecimentos') return 'fornecimentos';
   return possuiPessoa ? 'perfil' : tipo;
 }
 

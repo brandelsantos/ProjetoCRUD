@@ -1,9 +1,11 @@
 const express = require("express");
 const { db } = require("../../prisma/db.ts");
+const { BigNumber } = require("@prisma/orm-postgres/runtime");
 const router = express.Router();
 const tables = db.orm.public;
 
 const number = (value) => (value == null ? value : Number(value.toString()));
+const decimal = (value) => new BigNumber(String(value));
 const personDto = ({ senha, ...person }) => person;
 const productDto = (product) => ({
   id: product.id,
@@ -58,6 +60,16 @@ const purchaseDto = (purchase) => ({
 const idFrom = (value) => Number(value);
 const isAdmin = (session) =>
   Boolean(session && (session.tipo === "admin" || session.setores.includes("admin")));
+const isSupplyStaff = (session) =>
+  Boolean(
+    session &&
+      (session.tipo === "admin" ||
+        session.tipo === "fornecimentos" ||
+        session.tipo === "coordenador" ||
+        session.setores.includes("admin") ||
+        session.setores.includes("fornecimentos") ||
+        session.setores.includes("coordenador")),
+  );
 
 function validatePerson({ nome, email, telefone, idade, usuario, senha, setores }) {
   if (!nome || !nome.trim()) return "Nome é obrigatório";
@@ -72,7 +84,7 @@ function validatePerson({ nome, email, telefone, idade, usuario, senha, setores 
     if (!Number.isFinite(age) || age < 0 || age > 120)
       return "Idade tem que ser entre 0 e 120";
   }
-  const validSectors = ["admin", "compras", "vendas", "marketing", "coordenador", "cliente"];
+  const validSectors = ["admin", "compras", "fornecimentos", "vendas", "marketing", "coordenador", "cliente"];
   if (Array.isArray(setores)) {
     if (setores.length === 0) return "Marca pelo menos 1 setor";
     for (const sector of setores) {
@@ -288,7 +300,7 @@ router.put("/meta-vendas", async (req, res) => {
   if (req.body.tipo !== "admin")
     return res.status(403).json({ erro: "Só admin muda a meta!" });
   await tables.MetaVendas.where({ id: 1 }).updateFirst({
-    valor: req.body.valor,
+    valor: decimal(req.body.valor),
     atualizadoEm: new Date(),
   });
   res.json({ ok: true });
@@ -316,7 +328,7 @@ router.post("/vendas", async (req, res) => {
       produtoId: productId,
       produtoNome: product.nome,
       quantidade: qty,
-      valorTotal: total,
+      valorTotal: decimal(total.toFixed(2)),
       vendedorId: idFrom(vendedor_id),
       vendedorNome: vendedor_nome || null,
     });
@@ -388,7 +400,8 @@ router.post("/pedidos", async (req, res) => {
     const order = await tx.orm.public.Pedidos.create({
       pessoaId,
       clienteNome: person.nome,
-      valorTotal: (totalCents / 100).toFixed(2),
+      valorTotal: decimal((totalCents / 100).toFixed(2)),
+      status: "pedido_finalizado",
     });
     for (const { product, qty, subtotal } of lines) {
       await tx.orm.public.PedidoItens.create({
@@ -397,7 +410,7 @@ router.post("/pedidos", async (req, res) => {
         produtoNome: product.nome,
         quantidade: qty,
         precoUnitario: product.preco,
-        subtotal,
+        subtotal: decimal(subtotal),
       });
     }
     return { status: 201, body: { id: order.id, valor_total: (totalCents / 100).toFixed(2) } };
@@ -406,8 +419,8 @@ router.post("/pedidos", async (req, res) => {
 });
 
 router.get("/pedidos", async (req, res) => {
-  if (!isAdmin(req.session))
-    return res.status(403).json({ erro: "Somente o admin pode ver os pedidos" });
+  if (!isSupplyStaff(req.session))
+    return res.status(403).json({ erro: "Somente admin, fornecimentos e coordenador podem ver os pedidos" });
   const orders = await tables.Pedidos.include("pedidoItens", (items) =>
     items.orderBy((item) => item.id.asc()),
   )
@@ -428,6 +441,27 @@ router.get("/pedidos", async (req, res) => {
       })),
     })),
   );
+});
+
+router.put("/pedidos/:id/status", async (req, res) => {
+  if (!isSupplyStaff(req.session))
+    return res.status(403).json({ erro: "Somente admin, fornecimentos e coordenador podem atualizar os pedidos" });
+  const id = idFrom(req.params.id);
+  if (!Number.isSafeInteger(id) || id <= 0)
+    return res.status(400).json({ erro: "Pedido inválido" });
+  const status = req.body?.status;
+  const validStatuses = [
+    "pedido_finalizado",
+    "em_andamento",
+    "pedido_enviado",
+    "pedido_separado",
+    "pedido_cancelado",
+  ];
+  if (!validStatuses.includes(status))
+    return res.status(400).json({ erro: "Situação do pedido inválida" });
+  const order = await tables.Pedidos.where({ id }).updateFirst({ status });
+  if (!order) return res.status(404).json({ erro: "Pedido não encontrado" });
+  res.json({ id: order.id, status: order.status });
 });
 
 router.post("/leads", async (req, res) => {
@@ -516,7 +550,7 @@ router.post("/produtos", async (req, res) => {
     return res.status(400).json({ erro: "Nome do produto é obrigatório" });
   const product = await tables.Produtos.create({
     nome: nome.trim(),
-    preco: preco || 0,
+    preco: decimal(preco || 0),
     quantidade: quantidade || 0,
     descricao: descricao || "",
     setor: setor || "vendas",
@@ -539,7 +573,7 @@ router.put("/produtos/:id", async (req, res) => {
   const { nome, preco, quantidade, descricao, imagem_url } = req.body;
   const product = await tables.Produtos.where({ id: idFrom(req.params.id) }).updateFirst({
     nome,
-    preco,
+    preco: decimal(preco),
     quantidade,
     descricao: descricao || "",
     ...(imagem_url ? { imagemUrl: imagem_url } : {}),
@@ -566,9 +600,9 @@ router.post("/compras/solicitar", async (req, res) => {
     produtoNome: link.produto.nome,
     fornecedorId: idFrom(fornecedor_id),
     empresa: link.fornecedor.nome,
-    precoAtacado: price,
+    precoAtacado: decimal(price.toFixed(2)),
     quantidade: Number(quantidade),
-    valorTotal: price * Number(quantidade),
+    valorTotal: decimal((price * Number(quantidade)).toFixed(2)),
     status: "pendente",
     solicitadoPor: solicitado_por || "compras",
   });
@@ -692,7 +726,7 @@ router.post("/fornecedores", async (req, res) => {
       await tx.orm.public.ProdutoFornecedores.create({
         produtoId: item.id,
         fornecedorId: created.id,
-        precoAtacado: item.price,
+        precoAtacado: decimal(item.price.toFixed(2)),
         quantidadeMinima: Number(quantidade_minima || 50),
         prazoEntregaDias: Number(prazo_entrega_dias || 180),
       });
@@ -723,7 +757,7 @@ router.put("/fornecedores/:id", async (req, res) => {
         await tx.orm.public.ProdutoFornecedores.create({
           produtoId: item.id,
           fornecedorId: id,
-          precoAtacado: item.price,
+          precoAtacado: decimal(item.price.toFixed(2)),
           quantidadeMinima: Number(body.quantidade_minima || 50),
           prazoEntregaDias: Number(body.prazo_entrega_dias || 180),
         });

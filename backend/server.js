@@ -38,6 +38,7 @@ function validarPessoa(
   const setoresValidos = [
     "admin",
     "compras",
+    "fornecimentos",
     "marketing",
     "vendas",
     "coordenador",
@@ -538,8 +539,8 @@ app.post("/pedidos", async (req, res) => {
     }
 
     const pedido = await conexao.query(
-      "INSERT INTO pedidos (pessoa_id, cliente_nome, valor_total) VALUES ($1, $2, $3) RETURNING id",
-      [pessoaId, pessoa.rows[0].nome, (totalCentavos / 100).toFixed(2)],
+      "INSERT INTO pedidos (pessoa_id, cliente_nome, valor_total, status) VALUES ($1, $2, $3, $4) RETURNING id",
+      [pessoaId, pessoa.rows[0].nome, (totalCentavos / 100).toFixed(2), "pedido_finalizado"],
     );
     for (const linha of linhas) {
       await conexao.query(
@@ -580,9 +581,16 @@ app.get("/pedidos", async (req, res) => {
   const sessao = obterSessao(req);
   if (
     !sessao ||
-    (sessao.tipo !== "admin" && !sessao.setores.includes("admin"))
+    (
+      sessao.tipo !== "admin" &&
+      sessao.tipo !== "fornecimentos" &&
+      sessao.tipo !== "coordenador" &&
+      !sessao.setores.includes("admin") &&
+      !sessao.setores.includes("fornecimentos") &&
+      !sessao.setores.includes("coordenador")
+    )
   )
-    return res.status(403).json({ erro: "Somente o admin pode ver os pedidos" });
+    return res.status(403).json({ erro: "Somente admin, fornecimentos e coordenador podem ver os pedidos" });
   try {
     const resultado = await pool.query(
       `SELECT p.id, p.cliente_nome, p.valor_total, p.status, p.criado_em,
@@ -606,6 +614,49 @@ app.get("/pedidos", async (req, res) => {
   } catch (err) {
     console.error("Erro ao listar pedidos:", err);
     return res.status(500).json({ erro: "Erro ao listar pedidos" });
+  }
+});
+
+app.put("/pedidos/:id/status", async (req, res) => {
+  const sessao = obterSessao(req);
+  if (
+    !sessao ||
+    (
+      sessao.tipo !== "admin" &&
+      sessao.tipo !== "fornecimentos" &&
+      sessao.tipo !== "coordenador" &&
+      !sessao.setores.includes("admin") &&
+      !sessao.setores.includes("fornecimentos") &&
+      !sessao.setores.includes("coordenador")
+    )
+  )
+    return res.status(403).json({ erro: "Somente admin, fornecimentos e coordenador podem atualizar os pedidos" });
+
+  const id = Number(req.params.id);
+  const { status } = req.body || {};
+  const situacoesValidas = [
+    "pedido_finalizado",
+    "em_andamento",
+    "pedido_enviado",
+    "pedido_separado",
+    "pedido_cancelado",
+  ];
+  if (!Number.isSafeInteger(id) || id <= 0)
+    return res.status(400).json({ erro: "Pedido inválido" });
+  if (!situacoesValidas.includes(status))
+    return res.status(400).json({ erro: "Situação do pedido inválida" });
+
+  try {
+    const resultado = await pool.query(
+      "UPDATE pedidos SET status = $1 WHERE id = $2 RETURNING id, status",
+      [status, id],
+    );
+    if (resultado.rows.length === 0)
+      return res.status(404).json({ erro: "Pedido não encontrado" });
+    return res.json(resultado.rows[0]);
+  } catch (err) {
+    console.error("Erro ao atualizar situação do pedido:", err);
+    return res.status(500).json({ erro: "Erro ao atualizar situação do pedido" });
   }
 });
 

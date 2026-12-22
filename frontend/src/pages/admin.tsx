@@ -56,6 +56,7 @@ const API = `${BASE}/pessoas`;
 const TODOS_SETORES = [
   { valor: 'admin', nome: 'Admin' },
   { valor: 'compras', nome: 'Compras' },
+  { valor: 'fornecimentos', nome: 'Fornecimentos' },
   { valor: 'vendas', nome: 'Vendas' },
   { valor: 'marketing', nome: 'Marketing' },
   { valor: 'coordenador', nome: 'Coordenador' },

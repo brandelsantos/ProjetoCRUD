@@ -28,6 +28,13 @@ export default function MenuAbas({
       ativa: '#6d28d9',
     },
     {
+      aba: 'fornecimentos',
+      label: '📦 Fornecimentos',
+      visible: temAcesso('fornecimentos') || temAcesso('coordenador'),
+      cor: '#f97316',
+      ativa: '#c2410c',
+    },
+    {
       aba: 'anuncio-compras',
       label: '📣 Anúncio Compras',
       visible: temAcesso('compras'),

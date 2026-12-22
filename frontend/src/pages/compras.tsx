@@ -81,17 +81,16 @@ export default function Compras({
       for (const produto of produtosCompras)
         mapa[produto.id] = Number(produto.preco);
       setPrecoVendaPorProduto(mapa);
-      const todosFornecedores: FornecedorCompras[] = [];
-      for (const produto of produtosCompras) {
-        const r = await fetch(
-          `${BASE}/produtos/${produto.id}/fornecedores?tipo=${tipoUsuario}&cidade=Manaus&estado=AM`,
-        );
-        const lista = await r.json();
-        if (Array.isArray(lista)) {
-          for (const fornecedor of lista) {
+      const listasFornecedores = await Promise.all(
+        produtosCompras.map(async (produto) => {
+          const r = await fetch(
+            `${BASE}/produtos/${produto.id}/fornecedores?tipo=${tipoUsuario}&cidade=Manaus&estado=AM`,
+          );
+          const lista = await r.json();
+          return Array.isArray(lista) ? lista.map((fornecedor) => {
             const precoAtacado = Number(fornecedor.preco_atacado || 0);
             const quantidadeMinima = Number(fornecedor.quantidade_minima || 0);
-            todosFornecedores.push({
+            return {
               ...fornecedor,
               empresa: fornecedor.empresa || fornecedor.nome || 'Sem nome',
               produto_id: produto.id,
@@ -102,11 +101,11 @@ export default function Compras({
                 fornecedor.valor_total ?? precoAtacado * quantidadeMinima,
               ),
               prazo_entrega_dias: Number(fornecedor.prazo_entrega_dias || 0),
-            });
-          }
-        }
-      }
-      setFornecedoresCompras(todosFornecedores);
+            };
+          }) : [];
+        }),
+      );
+      setFornecedoresCompras(listasFornecedores.flat());
     } catch {
       /* ignora */
     }
