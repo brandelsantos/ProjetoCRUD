@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState } from 'react';
-import Anuncio from './anuncio';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+
+const LazyAnuncio = lazy(() => import('./anuncio'));
 
 export type FornecedorCompras = {
   fornecedor_id: number;
@@ -155,7 +156,17 @@ export default function Compras({
   }, [aba, carregarCompras, carregarProdutos]);
 
   if (aba === 'anuncio-compras') {
-    return <Anuncio produtos={produtos} />;
+    return (
+      <Suspense
+        fallback={
+          <div role="status" aria-live="polite">
+            Carregando anúncio...
+          </div>
+        }
+      >
+        <LazyAnuncio produtos={produtos} />
+      </Suspense>
+    );
   }
 
   return (
