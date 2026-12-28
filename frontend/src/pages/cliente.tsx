@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useState, type Dispatch, type SetStateAction } from 'react';
+import FeedbackMessage from '../Componentes/FeedbackMessage';
 
 type Produto = Readonly<{
   id: number;
@@ -11,6 +12,8 @@ type Produto = Readonly<{
 
 type ClienteProps = Readonly<{
   produtos: Produto[];
+  carrinho: Record<number, number>;
+  setCarrinho: Dispatch<SetStateAction<Record<number, number>>>;
   statusProdutos: StatusProdutos;
   erroProdutos: string;
   temAcessoCliente: boolean;
@@ -37,6 +40,8 @@ const moeda = new Intl.NumberFormat('pt-BR', {
 
 export default function Cliente({
   produtos,
+  carrinho,
+  setCarrinho,
   statusProdutos,
   erroProdutos,
   temAcessoCliente,
@@ -50,6 +55,8 @@ export default function Cliente({
   return (
     <ClienteLoja
       produtos={produtos}
+      carrinho={carrinho}
+      setCarrinho={setCarrinho}
       statusProdutos={statusProdutos}
       erroProdutos={erroProdutos}
       ehCliente={ehCliente}
@@ -62,6 +69,8 @@ export default function Cliente({
 
 type ClienteLojaProps = Readonly<{
   produtos: Produto[];
+  carrinho: Record<number, number>;
+  setCarrinho: Dispatch<SetStateAction<Record<number, number>>>;
   statusProdutos: StatusProdutos;
   erroProdutos: string;
   ehCliente: boolean;
@@ -72,6 +81,8 @@ type ClienteLojaProps = Readonly<{
 
 function ClienteLoja({
   produtos,
+  carrinho,
+  setCarrinho,
   statusProdutos,
   erroProdutos,
   ehCliente,
@@ -79,7 +90,6 @@ function ClienteLoja({
   token,
   carregarProdutos,
 }: ClienteLojaProps) {
-  const [carrinho, setCarrinho] = useState<Record<number, number>>({});
   const [enviandoPedido, setEnviandoPedido] = useState(false);
   const [mensagemPedido, setMensagemPedido] = useState('');
   const [erroPedido, setErroPedido] = useState(false);
@@ -193,12 +203,14 @@ function ClienteLoja({
         <section>
           <h2>Produtos à venda</h2>
           {statusProdutos === 'idle' || statusProdutos === 'loading' ? (
-            <p role="status" aria-live="polite">
+            <FeedbackMessage tone="info">
               Carregando produtos...
-            </p>
+            </FeedbackMessage>
           ) : statusProdutos === 'error' ? (
-            <div role="alert">
-              <p>{erroProdutos || 'Não foi possível carregar os produtos.'}</p>
+            <div>
+              <FeedbackMessage tone="error">
+                {erroProdutos || 'Não foi possível carregar os produtos.'}
+              </FeedbackMessage>
               <button
                 type="button"
                 onClick={() => void carregarProdutos()}
@@ -406,12 +418,9 @@ function ClienteLoja({
                 </p>
               )}
               {mensagemPedido && (
-                <p
-                  role={erroPedido ? 'alert' : 'status'}
-                  style={{ color: erroPedido ? '#f87171' : '#22c55e' }}
-                >
+                <FeedbackMessage tone={erroPedido ? 'error' : 'success'}>
                   {mensagemPedido}
-                </p>
+                </FeedbackMessage>
               )}
               <button
                 type="button"

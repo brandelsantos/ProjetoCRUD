@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import FeedbackMessage from '../Componentes/FeedbackMessage';
 
 type LoginResponse = {
   id?: number;
@@ -21,14 +22,19 @@ export default function Login({ onLogin }: LoginProps) {
   const [email, setEmail] = useState('');
   const [modoCadastro, setModoCadastro] = useState(false);
   const [mensagemCadastro, setMensagemCadastro] = useState('');
+  const [cadastroConcluido, setCadastroConcluido] = useState(false);
+  const [mensagemLogin, setMensagemLogin] = useState('');
+  const [carregandoLogin, setCarregandoLogin] = useState(false);
   const [carregandoCadastro, setCarregandoCadastro] = useState(false);
 
   async function entrar(): Promise<void> {
+    setMensagemLogin('');
     if (!usuario.trim() || !senha) {
-      alert('Informe usuário/e-mail e senha.');
+      setMensagemLogin('Informe usuário/e-mail e senha.');
       return;
     }
 
+    setCarregandoLogin(true);
     try {
       const res = await fetch(`${BASE}/login`, {
         method: 'POST',
@@ -37,18 +43,21 @@ export default function Login({ onLogin }: LoginProps) {
       });
       const data = await res.json();
       if (!res.ok) {
-        alert(data.erro || 'Usuário ou senha inválidos');
+        setMensagemLogin(data.erro || 'Usuário ou senha inválidos');
         return;
       }
       onLogin(usuario.trim(), data);
     } catch {
-      alert('Erro ao conectar no backend - vê se o Docker está ligado');
+      setMensagemLogin('Erro ao conectar no backend. Verifique se o servidor está ativo.');
+    } finally {
+      setCarregandoLogin(false);
     }
   }
 
   async function cadastrar(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
     setMensagemCadastro('');
+    setCadastroConcluido(false);
 
     if (!nome.trim()) {
       setMensagemCadastro('Informe seu nome.');
@@ -79,6 +88,7 @@ export default function Login({ onLogin }: LoginProps) {
       setSenha('');
       setModoCadastro(false);
       setMensagemCadastro('Cadastro realizado. Entre usando seu e-mail e senha.');
+      setCadastroConcluido(true);
     } catch {
       setMensagemCadastro('Erro ao conectar no backend. Tente novamente.');
     } finally {
@@ -89,6 +99,8 @@ export default function Login({ onLogin }: LoginProps) {
   function alternarModoCadastro(): void {
     setModoCadastro(!modoCadastro);
     setMensagemCadastro('');
+    setCadastroConcluido(false);
+    setMensagemLogin('');
     setSenha('');
   }
 
@@ -124,6 +136,7 @@ export default function Login({ onLogin }: LoginProps) {
               placeholder="Seu nome completo"
               value={nome}
               onChange={(event) => setNome(event.target.value)}
+              disabled={carregandoCadastro}
               required
             />
             <label htmlFor="cadastro-email">E-mail</label>
@@ -136,6 +149,7 @@ export default function Login({ onLogin }: LoginProps) {
               placeholder="nome@exemplo.com"
               value={email}
               onChange={(event) => setEmail(event.target.value)}
+              disabled={carregandoCadastro}
               required
             />
             <label htmlFor="cadastro-senha">Senha</label>
@@ -149,12 +163,15 @@ export default function Login({ onLogin }: LoginProps) {
               placeholder="Mínimo de 4 caracteres"
               value={senha}
               onChange={(event) => setSenha(event.target.value)}
+              disabled={carregandoCadastro}
               required
             />
             {mensagemCadastro && (
-              <p className="login-message" role="status">
+              <FeedbackMessage
+                tone={cadastroConcluido ? 'success' : 'error'}
+              >
                 {mensagemCadastro}
-              </p>
+              </FeedbackMessage>
             )}
             <button className="login-submit" type="submit" disabled={carregandoCadastro}>
               {carregandoCadastro ? 'Cadastrando...' : 'Cadastrar'}
@@ -165,6 +182,7 @@ export default function Login({ onLogin }: LoginProps) {
                 className="login-link"
                 type="button"
                 onClick={alternarModoCadastro}
+                disabled={carregandoCadastro}
               >
                 Entrar
               </button>
@@ -187,6 +205,7 @@ export default function Login({ onLogin }: LoginProps) {
               placeholder="Digite seu usuário ou e-mail"
               value={usuario}
               onChange={(event) => setUsuario(event.target.value)}
+              disabled={carregandoLogin}
               required
             />
             <label htmlFor="login-senha">Senha</label>
@@ -198,15 +217,23 @@ export default function Login({ onLogin }: LoginProps) {
               placeholder="Digite sua senha"
               value={senha}
               onChange={(event) => setSenha(event.target.value)}
+              disabled={carregandoLogin}
               required
             />
-            <button className="login-submit" type="submit">
-              Entrar
+            {mensagemLogin && (
+              <FeedbackMessage tone="error">{mensagemLogin}</FeedbackMessage>
+            )}
+            <button
+              className="login-submit"
+              type="submit"
+              disabled={carregandoLogin}
+            >
+              {carregandoLogin ? 'Entrando...' : 'Entrar'}
             </button>
             {mensagemCadastro && (
-              <p className="login-message" role="status">
+              <FeedbackMessage tone={cadastroConcluido ? 'success' : 'error'}>
                 {mensagemCadastro}
-              </p>
+              </FeedbackMessage>
             )}
             <p className="login-register-prompt">
               Ainda não tem conta?{' '}
@@ -214,6 +241,7 @@ export default function Login({ onLogin }: LoginProps) {
                 className="login-link"
                 type="button"
                 onClick={alternarModoCadastro}
+                disabled={carregandoLogin}
               >
                 Cadastrar
               </button>

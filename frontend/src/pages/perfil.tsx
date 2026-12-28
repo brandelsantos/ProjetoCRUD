@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import FeedbackMessage from '../Componentes/FeedbackMessage';
 
 type PerfilData = Readonly<{
   foto?: string | null;
@@ -37,6 +38,8 @@ export default function PerfilPage({
   usuario,
 }: PerfilPageProps) {
   const [perfil, setPerfil] = useState<PerfilData | null>(null);
+  const [carregando, setCarregando] = useState(false);
+  const [erro, setErro] = useState('');
   const setor =
     aba === 'perfil-compras'
       ? 'Compras'
@@ -49,20 +52,34 @@ export default function PerfilPage({
   useEffect(() => {
     if (!idPessoaLogada || !setor) {
       setPerfil(null);
+      setCarregando(false);
+      setErro('');
       return;
     }
 
     let cancelado = false;
     async function carregarPerfil(): Promise<void> {
       setPerfil(null);
+      setCarregando(true);
+      setErro('');
       try {
         const res = await fetch(
           `${import.meta.env.VITE_API_URL || 'http://localhost:3001'}/perfil/${idPessoaLogada}`,
         );
         const data = await res.json();
+        if (!res.ok)
+          throw new Error(data.erro || 'Não foi possível carregar o perfil.');
         if (!cancelado && data) setPerfil(data);
-      } catch {
-        /* ignora */
+      } catch (error) {
+        if (!cancelado) {
+          setErro(
+            error instanceof Error
+              ? error.message
+              : 'Erro ao carregar o perfil.',
+          );
+        }
+      } finally {
+        if (!cancelado) setCarregando(false);
       }
     }
 
@@ -88,6 +105,15 @@ export default function PerfilPage({
       <p style={{ textAlign: 'center', color: '#9ca3af', fontSize: 13 }}>
         Aqui você só vê. Quem edita é só o admin.
       </p>
+      {carregando && (
+        <FeedbackMessage tone="info">Carregando perfil...</FeedbackMessage>
+      )}
+      {erro && <FeedbackMessage tone="error">{erro}</FeedbackMessage>}
+      {!carregando && !erro && !perfil && (
+        <FeedbackMessage tone="info">
+          Este usuário ainda não possui um perfil adicional cadastrado.
+        </FeedbackMessage>
+      )}
       <div
         style={{
           display: 'flex',

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import FeedbackMessage from '../Componentes/FeedbackMessage';
 
 type PedidoItem = {
   produto_nome: string;
@@ -50,6 +51,7 @@ export default function Fornecimentos({
 }: FornecimentosProps) {
   const [pedidos, setPedidos] = useState<PedidoCliente[]>([]);
   const [erro, setErro] = useState('');
+  const [sucesso, setSucesso] = useState('');
   const [carregando, setCarregando] = useState(false);
   const [pedidoAtualizando, setPedidoAtualizando] = useState<number | null>(null);
   const [filtro, setFiltro] = useState<FiltroSituacao>('todos');
@@ -58,6 +60,7 @@ export default function Fornecimentos({
     if (!token) return;
     setCarregando(true);
     setErro('');
+    setSucesso('');
     try {
       const res = await fetch(`${BASE}/pedidos`, {
         headers: { Authorization: `Bearer ${token}` },
@@ -80,7 +83,6 @@ export default function Fornecimentos({
         })),
       );
     } catch (error) {
-      setPedidos([]);
       setErro(error instanceof Error ? error.message : 'Erro ao carregar os pedidos');
     } finally {
       setCarregando(false);
@@ -91,8 +93,14 @@ export default function Fornecimentos({
     pedidoId: number,
     status: SituacaoPedido,
   ): Promise<void> {
+    if (
+      status === 'pedido_cancelado' &&
+      !confirm(`Cancelar o pedido #${pedidoId}? Esta alteração será registrada.`)
+    )
+      return;
     setPedidoAtualizando(pedidoId);
     setErro('');
+    setSucesso('');
     try {
       const res = await fetch(`${BASE}/pedidos/${pedidoId}/status`, {
         method: 'PUT',
@@ -113,6 +121,7 @@ export default function Fornecimentos({
             : pedido,
         ),
       );
+      setSucesso(`Situação do pedido #${pedidoId} atualizada.`);
     } catch (error) {
       setErro(
         error instanceof Error
@@ -240,7 +249,13 @@ export default function Fornecimentos({
           </button>
         </div>
 
-        {erro && <p role="alert" style={{ color: '#f87171' }}>{erro}</p>}
+        {erro && <FeedbackMessage tone="error">{erro}</FeedbackMessage>}
+        {sucesso && <FeedbackMessage tone="success">{sucesso}</FeedbackMessage>}
+        {carregando && (
+          <p role="status" aria-live="polite">
+            Carregando pedidos...
+          </p>
+        )}
         {!erro && pedidos.length === 0 && !carregando && (
           <p>Nenhum pedido recebido ainda.</p>
         )}

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { formatarTelefone } from '../utils';
+import FeedbackMessage from '../Componentes/FeedbackMessage';
 
 type ProdutoAnuncio = {
   id: number;
@@ -21,18 +22,20 @@ export default function Anuncio({ produtos, onLeadSent }: AnuncioProps) {
   const [whatsapp, setWhatsapp] = useState('');
   const [enviado, setEnviado] = useState(false);
   const [enviando, setEnviando] = useState(false);
+  const [mensagem, setMensagem] = useState('');
 
   async function enviarLead() {
     if (!nome.trim()) {
-      alert('Coloca seu nome!');
+      setMensagem('Informe seu nome.');
       return;
     }
     if (whatsapp.replace(/\D/g, '').length < 10) {
-      alert('Coloca seu WhatsApp com DDD!');
+      setMensagem('Informe um WhatsApp com DDD e pelo menos 10 dígitos.');
       return;
     }
 
     setEnviando(true);
+    setMensagem('');
     try {
       const res = await fetch(`${BASE}/leads`, {
         method: 'POST',
@@ -45,13 +48,17 @@ export default function Anuncio({ produtos, onLeadSent }: AnuncioProps) {
       });
       const data = await res.json();
       if (!res.ok) {
-        alert(data.erro || 'Erro ao enviar');
+        setMensagem(data.erro || 'Não foi possível enviar seus dados.');
         return;
       }
       setEnviado(true);
       onLeadSent?.();
-    } catch {
-      alert('Erro ao conectar no backend');
+    } catch (error) {
+      setMensagem(
+        error instanceof Error
+          ? error.message
+          : 'Erro ao conectar no servidor.',
+      );
     } finally {
       setEnviando(false);
     }
@@ -173,7 +180,7 @@ export default function Anuncio({ produtos, onLeadSent }: AnuncioProps) {
             </button>
           </div>
         ) : (
-          <div
+          <form
             style={{
               display: 'flex',
               flexDirection: 'column',
@@ -181,20 +188,35 @@ export default function Anuncio({ produtos, onLeadSent }: AnuncioProps) {
               maxWidth: 400,
               margin: '0 auto',
             }}
+            onSubmit={(event) => {
+              event.preventDefault();
+              void enviarLead();
+            }}
           >
             <input
+              aria-label="Seu nome"
               placeholder="Seu nome"
+              maxLength={100}
+              required
               value={nome}
               onChange={(event) => setNome(event.target.value)}
+              disabled={enviando}
             />
             <input
+              aria-label="Seu WhatsApp com DDD"
               placeholder="Seu WhatsApp"
+              inputMode="tel"
+              required
               value={whatsapp}
               onChange={(event) => setWhatsapp(formatarTelefone(event.target.value))}
-            />
-            <button
               disabled={enviando}
-              onClick={() => void enviarLead()}
+            />
+            {mensagem && (
+              <FeedbackMessage tone="error">{mensagem}</FeedbackMessage>
+            )}
+            <button
+              type="submit"
+              disabled={enviando}
               style={{
                 background: '#22c55e',
                 color: '#fff',
@@ -207,7 +229,7 @@ export default function Anuncio({ produtos, onLeadSent }: AnuncioProps) {
             >
               {enviando ? 'Enviando...' : 'Enviar →'}
             </button>
-          </div>
+          </form>
         )}
       </div>
     </div>

@@ -85,6 +85,7 @@ export default function App() {
     'idle' | 'loading' | 'success' | 'error'
   >('idle');
   const [erroProdutos, setErroProdutos] = useState('');
+  const [carrinho, setCarrinho] = useState<Record<number, number>>({});
   const [token, setToken] = useState('');
 
   const temAcesso = useCallback(
@@ -185,6 +186,7 @@ export default function App() {
     setProdutos([]);
     setStatusProdutos('idle');
     setErroProdutos('');
+    setCarrinho({});
     setAba('login');
   }
 
@@ -270,6 +272,8 @@ export default function App() {
           {aba === 'cliente' && (
             <LazyCliente
               produtos={produtos}
+              carrinho={carrinho}
+              setCarrinho={setCarrinho}
               statusProdutos={statusProdutos}
               erroProdutos={erroProdutos}
               temAcessoCliente={temAcesso('cliente')}
