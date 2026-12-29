@@ -223,6 +223,7 @@ export default function Compras({
       </p>
       <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
         <Botao
+          tipo="primario"
           type="button"
           onClick={() => void carregarCompras()}
           disabled={carregandoCompras}
@@ -368,16 +369,7 @@ export default function Compras({
                       type="button"
                       onClick={() => solicitarCompra(fornecedor)}
                       disabled={enviandoSolicitacao}
-                      style={{
-                        background: '#22c55e',
-                        color: '#fff',
-                        border: 'none',
-                        padding: '8px 14px',
-                        borderRadius: 8,
-                        cursor: 'pointer',
-                        width: '100%',
-                        fontWeight: 700,
-                      }}
+                      larguraTotal
                     >
                       {formularioAberto
                         ? 'Cancelar'

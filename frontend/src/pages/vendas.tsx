@@ -518,13 +518,11 @@ export default function VendasPage(props: VendasPageProps) {
                           />
                         </label>
                         <Botao
+                          tipo="primario"
                           type="button"
                           disabled={acaoEmAndamento !== null}
                           onClick={() => void salvarMetaVendas()}
                           style={{
-                            background: '#3b82f6',
-                            color: '#fff',
-                            border: 'none',
                             padding: '6px 12px',
                             borderRadius: 6,
                             cursor: 'pointer',
@@ -608,13 +606,11 @@ export default function VendasPage(props: VendasPageProps) {
                           }}
                         />
                         <Botao
+                          tipo="sucesso"
                           type="button"
                           disabled={acaoEmAndamento !== null}
                           onClick={() => void registrarVenda()}
                           style={{
-                            background: '#22c55e',
-                            color: '#fff',
-                            border: 'none',
                             padding: '6px 12px',
                             borderRadius: 6,
                             cursor: 'pointer',
@@ -870,12 +866,10 @@ export default function VendasPage(props: VendasPageProps) {
                   }}
                 />
                 <Botao
+                  tipo="primario"
                   type="submit"
                   disabled={acaoEmAndamento !== null}
                   style={{
-                    background: '#3b82f6',
-                    color: '#fff',
-                    border: 'none',
                     padding: '10px 18px',
                     borderRadius: 8,
                     fontWeight: 700,
@@ -1081,6 +1075,7 @@ export default function VendasPage(props: VendasPageProps) {
                           {estaEditando ? (
                             <>
                               <Botao
+                                tipo="sucesso"
                                 type="button"
                                 disabled={acaoEmAndamento !== null}
                                 onClick={() =>
@@ -1092,6 +1087,7 @@ export default function VendasPage(props: VendasPageProps) {
                                   : 'Salvar'}
                               </Botao>
                               <Botao
+                                tipo="secundario"
                                 type="button"
                                 disabled={acaoEmAndamento !== null}
                                 onClick={() => setEditandoProdutoId(null)}
@@ -1103,13 +1099,11 @@ export default function VendasPage(props: VendasPageProps) {
                           ) : (
                             <>
                               <Botao
+                                tipo="aviso"
                                 type="button"
                                 disabled={acaoEmAndamento !== null}
                                 onClick={() => iniciarEdicaoProduto(p)}
                                 style={{
-                                  background: '#f59e0b',
-                                  color: '#fff',
-                                  border: 'none',
                                   padding: '6px 10px',
                                   borderRadius: 6,
                                   marginRight: 6,
@@ -1119,6 +1113,7 @@ export default function VendasPage(props: VendasPageProps) {
                                 Editar
                               </Botao>
                               <Botao
+                                tipo="perigo"
                                 type="button"
                                 disabled={
                                   acaoEmAndamento !== null ||
@@ -1126,9 +1121,6 @@ export default function VendasPage(props: VendasPageProps) {
                                 }
                                 onClick={() => void excluirProduto(p.id)}
                                 style={{
-                                  background: '#ef4444',
-                                  color: '#fff',
-                                  border: 'none',
                                   padding: '6px 10px',
                                   borderRadius: 6,
                                   cursor: 'pointer',

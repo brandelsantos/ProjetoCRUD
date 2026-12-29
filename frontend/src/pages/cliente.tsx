@@ -213,6 +213,7 @@ function ClienteLoja({
                 {erroProdutos || 'Não foi possível carregar os produtos.'}
               </FeedbackMessage>
               <Botao
+                tipo="primario"
                 type="button"
                 onClick={() => void carregarProdutos()}
               >
@@ -272,18 +273,13 @@ function ClienteLoja({
                       disponível(is)
                     </p>
                     <Botao
+                      tipo={semEstoque ? 'secundario' : 'primario'}
                       type="button"
                       onClick={() => adicionar(produto)}
                       disabled={semEstoque}
                       style={{
                         width: '100%',
-                        background: semEstoque ? '#4b5563' : '#0ea5e9',
-                        color: '#fff',
-                        border: 'none',
-                        padding: '10px 14px',
-                        borderRadius: 8,
                         cursor: semEstoque ? 'not-allowed' : 'pointer',
-                        fontWeight: 700,
                       }}
                     >
                       {semEstoque
@@ -351,6 +347,7 @@ function ClienteLoja({
                     }}
                   >
                     <Botao
+                      tipo="secundario"
                       type="button"
                       aria-label={`Remover uma unidade de ${produto.nome}`}
                       onClick={() => alterarQuantidade(produto, -1)}
@@ -360,6 +357,7 @@ function ClienteLoja({
                     </Botao>
                     <span>{carrinho[produto.id]}</span>
                     <Botao
+                      tipo="secundario"
                       type="button"
                       aria-label={`Adicionar uma unidade de ${produto.nome}`}
                       onClick={() => alterarQuantidade(produto, 1)}
@@ -371,6 +369,7 @@ function ClienteLoja({
                       +
                     </Botao>
                     <Botao
+                      tipo="perigo"
                       type="button"
                       aria-label={`Remover ${produto.nome} do carrinho`}
                       disabled={enviandoPedido}
@@ -396,18 +395,14 @@ function ClienteLoja({
               </p>
               {ehCliente && idPessoaLogada ? (
                 <Botao
+                  tipo="primario"
                   type="button"
                   onClick={() => void finalizarPedido()}
                   disabled={enviandoPedido || statusProdutos !== 'success'}
                   style={{
                     width: '100%',
-                    background: '#22c55e',
-                    color: '#fff',
-                    border: 'none',
                     padding: '12px 14px',
-                    borderRadius: 8,
                     cursor: enviandoPedido ? 'wait' : 'pointer',
-                    fontWeight: 700,
                     marginBottom: 8,
                   }}
                 >
@@ -424,16 +419,13 @@ function ClienteLoja({
                 </FeedbackMessage>
               )}
               <Botao
+                tipo="secundario"
                 type="button"
                 onClick={() => setCarrinho({})}
                 disabled={enviandoPedido}
                 style={{
                   width: '100%',
-                  background: '#4b5563',
-                  color: '#fff',
-                  border: 'none',
                   padding: '10px 14px',
-                  borderRadius: 8,
                   cursor: 'pointer',
                 }}
               >

@@ -103,7 +103,7 @@ button:disabled {
 }
 
 .botao {
-  background: var(--success);
+  background: var(--accent);
   color: #fff;
   border: none;
   padding: 10px 16px;
@@ -113,7 +113,15 @@ button:disabled {
 }
 
 .botao--secundario {
-  background: #4b5563;
+  background: var(--surface-raised);
+}
+
+.botao--sucesso {
+  background: var(--success);
+}
+
+.botao--aviso {
+  background: var(--warning);
 }
 
 .botao--perigo {
@@ -123,6 +131,10 @@ button:disabled {
 .botao--fantasma {
   background: transparent;
   border: 1px solid var(--border-subtle);
+}
+
+.botao[aria-pressed='true'] {
+  border: 2px solid #fff;
 }
 
 .botao--carregando {
@@ -420,12 +432,7 @@ textarea::placeholder {
   margin-top: 10px;
   padding: 13px 16px !important;
   border-radius: 9px !important;
-  background: #2563eb;
   font-size: 15px;
-}
-
-.login-form .login-submit:hover {
-  background: #1d4ed8 !important;
 }
 
 .login-form .login-submit:disabled {
@@ -444,15 +451,16 @@ textarea::placeholder {
   width: auto;
   margin: 0;
   padding: 0 !important;
+  border: none !important;
   background: transparent;
-  color: #93c5fd !important;
+  color: var(--accent) !important;
   font-size: inherit;
   text-decoration: underline;
 }
 
 .login-form .login-link:hover {
   background: transparent !important;
-  color: #bfdbfe !important;
+  color: var(--focus-ring) !important;
 }
 
 .login-message {

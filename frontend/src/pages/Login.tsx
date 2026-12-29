@@ -49,7 +49,9 @@ export default function Login({ onLogin }: LoginProps) {
       }
       onLogin(usuario.trim(), data);
     } catch {
-      setMensagemLogin('Erro ao conectar no backend. Verifique se o servidor está ativo.');
+      setMensagemLogin(
+        'Erro ao conectar no backend. Verifique se o servidor está ativo.',
+      );
     } finally {
       setCarregandoLogin(false);
     }
@@ -82,13 +84,17 @@ export default function Login({ onLogin }: LoginProps) {
       });
       const data = await res.json();
       if (!res.ok) {
-        setMensagemCadastro(data.erro || 'Não foi possível concluir o cadastro.');
+        setMensagemCadastro(
+          data.erro || 'Não foi possível concluir o cadastro.',
+        );
         return;
       }
       setUsuario(email.trim());
       setSenha('');
       setModoCadastro(false);
-      setMensagemCadastro('Cadastro realizado. Entre usando seu e-mail e senha.');
+      setMensagemCadastro(
+        'Cadastro realizado. Entre usando seu e-mail e senha.',
+      );
       setCadastroConcluido(true);
     } catch {
       setMensagemCadastro('Erro ao conectar no backend. Tente novamente.');
@@ -126,7 +132,10 @@ export default function Login({ onLogin }: LoginProps) {
         </div>
 
         {modoCadastro ? (
-          <form className="login-form" onSubmit={(event) => void cadastrar(event)}>
+          <form
+            className="login-form"
+            onSubmit={(event) => void cadastrar(event)}
+          >
             <label htmlFor="cadastro-nome">Nome</label>
             <input
               id="cadastro-nome"
@@ -168,18 +177,22 @@ export default function Login({ onLogin }: LoginProps) {
               required
             />
             {mensagemCadastro && (
-              <FeedbackMessage
-                tone={cadastroConcluido ? 'success' : 'error'}
-              >
+              <FeedbackMessage tone={cadastroConcluido ? 'success' : 'error'}>
                 {mensagemCadastro}
               </FeedbackMessage>
             )}
-            <Botao className="login-submit" type="submit" disabled={carregandoCadastro}>
+            <Botao
+              tipo="primario"
+              className="login-submit"
+              type="submit"
+              disabled={carregandoCadastro}
+            >
               {carregandoCadastro ? 'Cadastrando...' : 'Cadastrar'}
             </Botao>
             <p className="login-register-prompt">
               Já tem conta?{' '}
               <Botao
+                tipo="fantasma"
                 className="login-link"
                 type="button"
                 onClick={alternarModoCadastro}
@@ -225,6 +238,7 @@ export default function Login({ onLogin }: LoginProps) {
               <FeedbackMessage tone="error">{mensagemLogin}</FeedbackMessage>
             )}
             <Botao
+              tipo="primario"
               className="login-submit"
               type="submit"
               disabled={carregandoLogin}
@@ -239,6 +253,7 @@ export default function Login({ onLogin }: LoginProps) {
             <p className="login-register-prompt">
               Ainda não tem conta?{' '}
               <Botao
+                tipo="fantasma"
                 className="login-link"
                 type="button"
                 onClick={alternarModoCadastro}

@@ -3,7 +3,7 @@ import type { ButtonHTMLAttributes, ReactNode } from 'react';
 type Props = Readonly<
   Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'> & {
     children: ReactNode;
-    tipo?: 'primario' | 'secundario' | 'perigo' | 'fantasma';
+    tipo?: 'primario' | 'secundario' | 'sucesso' | 'aviso' | 'perigo' | 'fantasma';
     carregando?: boolean;
     larguraTotal?: boolean;
   }

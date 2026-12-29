@@ -10,11 +10,36 @@ type PedidoItem = {
 };
 
 const SITUACOES = [
-  { valor: 'pedido_finalizado', nome: 'Pedido finalizado', cor: '#2563eb' },
-  { valor: 'em_andamento', nome: 'Pedido em andamento', cor: '#d97706' },
-  { valor: 'pedido_enviado', nome: 'Pedido enviado', cor: '#7c3aed' },
-  { valor: 'pedido_separado', nome: 'Pedido separado', cor: '#0891b2' },
-  { valor: 'pedido_cancelado', nome: 'Pedido cancelado', cor: '#dc2626' },
+  {
+    valor: 'pedido_finalizado',
+    nome: 'Pedido finalizado',
+    cor: '#2563eb',
+    tipo: 'sucesso',
+  },
+  {
+    valor: 'em_andamento',
+    nome: 'Pedido em andamento',
+    cor: '#d97706',
+    tipo: 'aviso',
+  },
+  {
+    valor: 'pedido_enviado',
+    nome: 'Pedido enviado',
+    cor: '#7c3aed',
+    tipo: 'primario',
+  },
+  {
+    valor: 'pedido_separado',
+    nome: 'Pedido separado',
+    cor: '#0891b2',
+    tipo: 'secundario',
+  },
+  {
+    valor: 'pedido_cancelado',
+    nome: 'Pedido cancelado',
+    cor: '#dc2626',
+    tipo: 'perigo',
+  },
 ] as const;
 
 type SituacaoPedido = (typeof SITUACOES)[number]['valor'];
@@ -171,13 +196,11 @@ export default function Fornecimentos({
           }}
         >
           <Botao
+            tipo={filtro === 'todos' ? 'primario' : 'secundario'}
             type="button"
             onClick={() => setFiltro('todos')}
             aria-pressed={filtro === 'todos'}
             style={{
-              background: filtro === 'todos' ? '#374151' : '#1f2028',
-              color: '#fff',
-              border: filtro === 'todos' ? '2px solid #9ca3af' : '1px solid #4b5563',
               padding: 12,
               borderRadius: 10,
               cursor: 'pointer',
@@ -193,17 +216,12 @@ export default function Fornecimentos({
             ).length;
             return (
               <Botao
+                tipo={filtro === situacao.valor ? 'primario' : 'secundario'}
                 key={situacao.valor}
                 type="button"
                 onClick={() => setFiltro(situacao.valor)}
                 aria-pressed={filtro === situacao.valor}
                 style={{
-                  background: filtro === situacao.valor ? situacao.cor : '#1f2028',
-                  color: '#fff',
-                  border:
-                    filtro === situacao.valor
-                      ? `2px solid ${situacao.cor}`
-                      : '1px solid #4b5563',
                   padding: 12,
                   borderRadius: 10,
                   cursor: 'pointer',
@@ -234,13 +252,11 @@ export default function Fornecimentos({
               : `${SITUACOES.find((situacao) => situacao.valor === filtro)?.nome} - ${pedidosFiltrados.length}`}
           </h3>
           <Botao
+            tipo="primario"
             type="button"
             onClick={() => void carregarPedidos()}
             disabled={carregando}
             style={{
-              background: '#3b82f6',
-              color: '#fff',
-              border: 'none',
               padding: '8px 14px',
               borderRadius: 8,
               cursor: carregando ? 'wait' : 'pointer',
@@ -319,6 +335,7 @@ export default function Fornecimentos({
             >
               {SITUACOES.map((situacao) => (
                 <Botao
+                  tipo={situacao.tipo}
                   key={situacao.valor}
                   type="button"
                   onClick={() => void atualizarSituacao(pedido.id, situacao.valor)}
@@ -328,12 +345,6 @@ export default function Fornecimentos({
                   }
                   aria-pressed={pedido.status === situacao.valor}
                   style={{
-                    background: situacao.cor,
-                    color: '#fff',
-                    border:
-                      pedido.status === situacao.valor
-                        ? '2px solid #fff'
-                        : '2px solid transparent',
                     padding: '7px 10px',
                     borderRadius: 8,
                     cursor:

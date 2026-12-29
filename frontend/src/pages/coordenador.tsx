@@ -470,17 +470,9 @@ export default function Coordenador({ produtos, tipoUsuario }: CoordenadorProps)
             style={{ width: 90 }}
           />
           <Botao
+            tipo="primario"
             type="submit"
             disabled={salvandoFornecedor}
-            style={{
-              background: '#f59e0b',
-              color: '#fff',
-              border: 'none',
-              padding: '10px 18px',
-              borderRadius: 8,
-              fontWeight: 700,
-              cursor: 'pointer',
-            }}
           >
             {salvandoFornecedor
               ? 'Salvando fornecedor...'
@@ -490,6 +482,7 @@ export default function Coordenador({ produtos, tipoUsuario }: CoordenadorProps)
           </Botao>
           {editandoFornId !== null && (
             <Botao
+              tipo="secundario"
               type="button"
               disabled={salvandoFornecedor}
               onClick={() => {
@@ -539,36 +532,22 @@ export default function Coordenador({ produtos, tipoUsuario }: CoordenadorProps)
               </span>
               <span>
                 <Botao
+                  tipo="aviso"
                   type="button"
                   onClick={() => comecarEditarFornecedor(f)}
                   disabled={salvandoFornecedor || excluindoFornecedorId !== null}
-                  style={{
-                    background: '#f59e0b',
-                    color: '#fff',
-                    border: 'none',
-                    padding: '6px 10px',
-                    borderRadius: 6,
-                    cursor: 'pointer',
-                    marginRight: 6,
-                  }}
+                  style={{ marginRight: 6 }}
                 >
                   Editar
                 </Botao>
                 <Botao
+                  tipo="perigo"
                   type="button"
                   onClick={() => excluirFornecedor(f.id, f.nome)}
                   disabled={
                     salvandoFornecedor ||
                     excluindoFornecedorId !== null
                   }
-                  style={{
-                    background: '#ef4444',
-                    color: '#fff',
-                    border: 'none',
-                    padding: '6px 10px',
-                    borderRadius: 6,
-                    cursor: 'pointer',
-                  }}
                 >
                   {excluindoFornecedorId === f.id ? 'Excluindo...' : 'Apagar'}
                 </Botao>

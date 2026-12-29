@@ -170,6 +170,7 @@ export default function Anuncio({ produtos, onLeadSent }: AnuncioProps) {
           >
             ✅ Recebido, {nome}! Já já te chamamos! <br />
             <Botao
+              tipo="secundario"
               onClick={() => {
                 setEnviado(false);
                 setNome('');
@@ -216,17 +217,9 @@ export default function Anuncio({ produtos, onLeadSent }: AnuncioProps) {
               <FeedbackMessage tone="error">{mensagem}</FeedbackMessage>
             )}
             <Botao
+              tipo="primario"
               type="submit"
               disabled={enviando}
-              style={{
-                background: '#22c55e',
-                color: '#fff',
-                border: 'none',
-                padding: '12px 24px',
-                borderRadius: 8,
-                fontWeight: 700,
-                cursor: 'pointer',
-              }}
             >
               {enviando ? 'Enviando...' : 'Enviar →'}
             </Botao>
