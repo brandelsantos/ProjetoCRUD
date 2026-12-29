@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import FeedbackMessage from '../Componentes/FeedbackMessage';
+import Botao from '../Componentes/botao';
 
 type Pessoa = {
   id: number;
@@ -56,6 +58,7 @@ const API = `${BASE}/pessoas`;
 const TODOS_SETORES = [
   { valor: 'admin', nome: 'Admin' },
   { valor: 'compras', nome: 'Compras' },
+  { valor: 'fornecimentos', nome: 'Fornecimentos' },
   { valor: 'vendas', nome: 'Vendas' },
   { valor: 'marketing', nome: 'Marketing' },
   { valor: 'coordenador', nome: 'Coordenador' },
@@ -82,7 +85,7 @@ function CardDashboard({
   aoClicar,
 }: CardDashboardProps) {
   return (
-    <button
+    <Botao
       onClick={aoClicar}
       style={{
         background: ativo ? cor : '#1f2028',
@@ -95,7 +98,7 @@ function CardDashboard({
       }}
     >
       {titulo}: {valor}
-    </button>
+    </Botao>
   );
 }
 
@@ -157,7 +160,13 @@ export default function Admin({ token }: AdminProps) {
   const [filtroSetor, setFiltroSetor] = useState('todos');
   const [pagina, setPagina] = useState(1);
   const [mensagem, setMensagem] = useState('');
+  const [tipoMensagem, setTipoMensagem] = useState<'success' | 'error' | 'info'>(
+    'info',
+  );
+  const [acaoEmAndamento, setAcaoEmAndamento] = useState<string | null>(null);
   const [carregando, setCarregando] = useState(false);
+  const [erroListaPessoas, setErroListaPessoas] = useState('');
+  const [carregandoPerfil, setCarregandoPerfil] = useState(false);
   const [perfilId, setPerfilId] = useState<number | null>(null);
   const [foto, setFoto] = useState('');
   const [bio, setBio] = useState('');
@@ -165,24 +174,64 @@ export default function Admin({ token }: AdminProps) {
   const [instagram, setInstagram] = useState('');
   const [whatsapp, setWhatsapp] = useState('');
 
+  function notificar(
+    texto: string,
+    tipo: 'success' | 'error' | 'info' = 'info',
+  ) {
+    setMensagem(texto);
+    setTipoMensagem(tipo);
+  }
+
   async function carregarPessoas() {
     setCarregando(true);
+    setErroListaPessoas('');
     try {
       const res = await fetch(API);
-      setPessoas(await res.json());
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.erro || 'Erro ao carregar pessoas.');
+      if (!Array.isArray(data)) throw new Error('Lista de pessoas inválida.');
+      setPessoas(data);
+    } catch (error) {
+      setErroListaPessoas(
+        error instanceof Error ? error.message : 'Erro ao carregar pessoas.',
+      );
     } finally {
       setCarregando(false);
     }
   }
 
   async function carregarLeads() {
-    const res = await fetch(`${BASE}/leads`);
-    setLeads(await res.json());
+    try {
+      const res = await fetch(`${BASE}/leads`);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.erro || 'Erro ao carregar leads.');
+      if (!Array.isArray(data)) throw new Error('Lista de leads inválida.');
+      setLeads(data);
+    } catch (error) {
+      notificar(
+        error instanceof Error ? error.message : 'Erro ao carregar leads.',
+        'error',
+      );
+    }
   }
 
   async function carregarSolicitacoes() {
-    const res = await fetch(`${BASE}/compras/solicitacoes`);
-    setSolicitacoes(await res.json());
+    try {
+      const res = await fetch(`${BASE}/compras/solicitacoes`);
+      const data = await res.json();
+      if (!res.ok)
+        throw new Error(data.erro || 'Erro ao carregar solicitações.');
+      if (!Array.isArray(data))
+        throw new Error('Lista de solicitações inválida.');
+      setSolicitacoes(data);
+    } catch (error) {
+      notificar(
+        error instanceof Error
+          ? error.message
+          : 'Erro ao carregar solicitações.',
+        'error',
+      );
+    }
   }
 
   async function carregarPedidos() {
@@ -206,8 +255,18 @@ export default function Admin({ token }: AdminProps) {
   }
 
   async function carregarAcessos() {
-    const res = await fetch(`${BASE}/acessos-perfil`);
-    setAcessos(await res.json());
+    try {
+      const res = await fetch(`${BASE}/acessos-perfil`);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.erro || 'Erro ao carregar acessos.');
+      if (!Array.isArray(data)) throw new Error('Lista de acessos inválida.');
+      setAcessos(data);
+    } catch (error) {
+      notificar(
+        error instanceof Error ? error.message : 'Erro ao carregar acessos.',
+        'error',
+      );
+    }
   }
 
   useEffect(() => {
@@ -240,11 +299,11 @@ export default function Admin({ token }: AdminProps) {
       !editandoId,
     );
     if (erro) {
-      setMensagem(erro);
+      notificar(erro, 'error');
       return;
     }
     if (setores.length === 0) {
-      setMensagem('Marca pelo menos 1 setor');
+      notificar('Marque pelo menos um setor.', 'error');
       return;
     }
     const corpo = {
@@ -257,33 +316,60 @@ export default function Admin({ token }: AdminProps) {
       setor: setores[0],
       setores,
     };
-    const res = await fetch(editandoId ? `${API}/${editandoId}` : API, {
-      method: editandoId ? 'PUT' : 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify(corpo),
-    });
-    if (!res.ok) {
-      setMensagem((await res.json()).erro || 'Erro ao salvar pessoa');
-      return;
+    setAcaoEmAndamento('salvar-pessoa');
+    try {
+      const res = await fetch(editandoId ? `${API}/${editandoId}` : API, {
+        method: editandoId ? 'PUT' : 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(corpo),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.erro || 'Erro ao salvar pessoa.');
+      notificar('Pessoa salva com sucesso.', 'success');
+      limparFormulario();
+      await carregarPessoas();
+    } catch (error) {
+      notificar(
+        error instanceof Error ? error.message : 'Erro ao salvar pessoa.',
+        'error',
+      );
+    } finally {
+      setAcaoEmAndamento(null);
     }
-    setMensagem('Pessoa salva com sucesso');
-    limparFormulario();
-    await carregarPessoas();
   }
 
   async function deletarPessoa(pessoa: Pessoa) {
-    if (!confirm(`Excluir ${pessoa.nome}?`)) return;
-    await fetch(`${API}/${pessoa.id}`, {
-      method: 'DELETE',
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    await carregarPessoas();
+    if (
+      !confirm(
+        `Excluir ${pessoa.nome}? Esta ação não pode ser desfeita.`,
+      )
+    )
+      return;
+    setAcaoEmAndamento(`excluir-pessoa-${pessoa.id}`);
+    try {
+      const res = await fetch(`${API}/${pessoa.id}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.erro || 'Erro ao excluir pessoa.');
+      notificar(`${pessoa.nome} foi excluída.`, 'success');
+      await carregarPessoas();
+    } catch (error) {
+      notificar(
+        error instanceof Error ? error.message : 'Erro ao excluir pessoa.',
+        'error',
+      );
+    } finally {
+      setAcaoEmAndamento(null);
+    }
   }
 
   function comecarEdicao(pessoa: Pessoa) {
+    setMensagem('');
     setEditandoId(pessoa.id);
     setNome(pessoa.nome);
     setEmail(pessoa.email);
@@ -296,6 +382,7 @@ export default function Admin({ token }: AdminProps) {
 
   async function carregarPerfil(pessoaId: number) {
     setPerfilId(pessoaId);
+    setCarregandoPerfil(true);
     try {
       const res = await fetch(`${BASE}/perfil/${pessoaId}`);
       const data = await res.json();
@@ -304,52 +391,137 @@ export default function Admin({ token }: AdminProps) {
       setCargo(data?.cargo || '');
       setInstagram(data?.instagram || '');
       setWhatsapp(data?.whatsapp || '');
-    } catch {
+    } catch (error) {
       setFoto('');
       setBio('');
       setCargo('');
       setInstagram('');
       setWhatsapp('');
+      notificar(
+        error instanceof Error ? error.message : 'Erro ao carregar perfil.',
+        'error',
+      );
+    } finally {
+      setCarregandoPerfil(false);
     }
   }
 
   async function salvarPerfil() {
     if (!perfilId) return;
-    await fetch(`${BASE}/perfil`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        pessoa_id: perfilId,
-        foto,
-        bio,
-        cargo,
-        instagram,
-        whatsapp,
-        tipo: 'admin',
-      }),
-    });
-    setMensagem('Perfil salvo com sucesso');
+    setAcaoEmAndamento('salvar-perfil');
+    try {
+      const res = await fetch(`${BASE}/perfil`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          pessoa_id: perfilId,
+          foto,
+          bio,
+          cargo,
+          instagram,
+          whatsapp,
+          tipo: 'admin',
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.erro || 'Erro ao salvar perfil.');
+      notificar('Perfil salvo com sucesso.', 'success');
+    } catch (error) {
+      notificar(
+        error instanceof Error ? error.message : 'Erro ao salvar perfil.',
+        'error',
+      );
+    } finally {
+      setAcaoEmAndamento(null);
+    }
   }
 
   async function aprovarSolicitacao(id: number) {
-    await fetch(`${BASE}/compras/solicitacoes/${id}/aprovar`, { method: 'PUT' });
-    await carregarSolicitacoes();
+    setAcaoEmAndamento(`solicitacao-${id}`);
+    try {
+      const res = await fetch(`${BASE}/compras/solicitacoes/${id}/aprovar`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ tipo: 'admin' }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.erro || 'Erro ao aprovar solicitação.');
+      notificar('Solicitação aprovada.', 'success');
+      await carregarSolicitacoes();
+    } catch (error) {
+      notificar(
+        error instanceof Error ? error.message : 'Erro ao aprovar solicitação.',
+        'error',
+      );
+    } finally {
+      setAcaoEmAndamento(null);
+    }
   }
 
   async function rejeitarSolicitacao(id: number) {
-    await fetch(`${BASE}/compras/solicitacoes/${id}/rejeitar`, { method: 'PUT' });
-    await carregarSolicitacoes();
+    if (!confirm('Rejeitar esta solicitação de compra?')) return;
+    setAcaoEmAndamento(`solicitacao-${id}`);
+    try {
+      const res = await fetch(`${BASE}/compras/solicitacoes/${id}/rejeitar`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ tipo: 'admin' }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.erro || 'Erro ao rejeitar solicitação.');
+      notificar('Solicitação rejeitada.', 'success');
+      await carregarSolicitacoes();
+    } catch (error) {
+      notificar(
+        error instanceof Error ? error.message : 'Erro ao rejeitar solicitação.',
+        'error',
+      );
+    } finally {
+      setAcaoEmAndamento(null);
+    }
   }
 
   async function apagarLead(lead: Lead) {
-    await fetch(`${BASE}/leads/${lead.id}`, { method: 'DELETE' });
-    await carregarLeads();
+    if (!confirm(`Marcar o contato de ${lead.nome} como atendido?`)) return;
+    setAcaoEmAndamento(`lead-${lead.id}`);
+    try {
+      const res = await fetch(`${BASE}/leads/${lead.id}`, { method: 'DELETE' });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.erro || 'Erro ao atualizar o contato.');
+      notificar('Contato marcado como atendido.', 'success');
+      await carregarLeads();
+    } catch (error) {
+      notificar(
+        error instanceof Error ? error.message : 'Erro ao atualizar o contato.',
+        'error',
+      );
+    } finally {
+      setAcaoEmAndamento(null);
+    }
   }
 
   async function limparTudo() {
-    if (!confirm('Limpar todas as pessoas?')) return;
-    await fetch(`${API}/limpar-tudo`, { method: 'DELETE' });
-    await carregarPessoas();
+    if (
+      !confirm(
+        `Excluir todas as ${pessoas.length} pessoas cadastradas? Esta ação não pode ser desfeita.`,
+      )
+    )
+      return;
+    setAcaoEmAndamento('limpar-pessoas');
+    try {
+      const res = await fetch(`${API}/limpar-tudo`, { method: 'DELETE' });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.erro || 'Erro ao excluir pessoas.');
+      notificar('Pessoas excluídas com sucesso.', 'success');
+      await carregarPessoas();
+    } catch (error) {
+      notificar(
+        error instanceof Error ? error.message : 'Erro ao excluir pessoas.',
+        'error',
+      );
+    } finally {
+      setAcaoEmAndamento(null);
+    }
   }
 
   const pessoasFiltradas = pessoas.filter((p) => {
@@ -413,7 +585,9 @@ export default function Admin({ token }: AdminProps) {
 
       <div style={{ background: '#2e303a', padding: 16, borderRadius: 12, margin: '20px 0' }}>
         <h3 style={{ marginTop: 0 }}>Pedidos de clientes - {pedidos.length}</h3>
-        {erroPedidos && <p role="alert">{erroPedidos}</p>}
+        {erroPedidos && (
+          <FeedbackMessage tone="error">{erroPedidos}</FeedbackMessage>
+        )}
         {!erroPedidos && pedidos.length === 0 ? (
           <p>Nenhum pedido de cliente ainda.</p>
         ) : (
@@ -432,7 +606,7 @@ export default function Admin({ token }: AdminProps) {
             </div>
           ))
         )}
-        <button onClick={() => void carregarPedidos()}>Atualizar pedidos</button>
+        <Botao onClick={() => void carregarPedidos()}>Atualizar pedidos</Botao>
       </div>
 
       <div style={{ background: '#2e303a', padding: 16, borderRadius: 12, margin: '20px 0' }}>
@@ -442,13 +616,28 @@ export default function Admin({ token }: AdminProps) {
             <span><b>{s.produto_nome}</b> - {s.quantidade}x de {s.empresa}<br />R$ {Number(s.valor_total).toFixed(2)} - pedido por {s.solicitado_por}<br />{s.status}</span>
             {s.status === 'pendente' && (
               <span>
-                <button onClick={() => void aprovarSolicitacao(s.id)}>Aprovar</button>
-                <button onClick={() => void rejeitarSolicitacao(s.id)} style={{ marginLeft: 6 }}>Rejeitar</button>
+                <Botao
+                  type="button"
+                  disabled={acaoEmAndamento !== null}
+                  onClick={() => void aprovarSolicitacao(s.id)}
+                >
+                  {acaoEmAndamento === `solicitacao-${s.id}`
+                    ? 'Atualizando...'
+                    : 'Aprovar'}
+                </Botao>
+                <Botao
+                  type="button"
+                  disabled={acaoEmAndamento !== null}
+                  onClick={() => void rejeitarSolicitacao(s.id)}
+                  style={{ marginLeft: 6 }}
+                >
+                  Rejeitar
+                </Botao>
               </span>
             )}
           </div>
         ))}
-        <button onClick={() => void carregarSolicitacoes()}>Atualizar solicitacoes</button>
+        <Botao onClick={() => void carregarSolicitacoes()}>Atualizar solicitacoes</Botao>
       </div>
 
       <div style={{ background: '#2e303a', padding: 16, borderRadius: 12, marginBottom: 20 }}>
@@ -456,10 +645,18 @@ export default function Admin({ token }: AdminProps) {
         {leads.map((lead) => (
           <div key={lead.id} style={{ display: 'flex', justifyContent: 'space-between', background: '#1f2028', padding: 10, borderRadius: 10, marginBottom: 8 }}>
             <span><b>{lead.nome}</b> - {lead.whatsapp}<br />{lead.precisa}</span>
-            <button onClick={() => void apagarLead(lead)}>Ja atendi</button>
+            <Botao
+              type="button"
+              disabled={acaoEmAndamento !== null}
+              onClick={() => void apagarLead(lead)}
+            >
+              {acaoEmAndamento === `lead-${lead.id}`
+                ? 'Atualizando...'
+                : 'Já atendi'}
+            </Botao>
           </div>
         ))}
-        <button onClick={() => void carregarLeads()}>Atualizar leads</button>
+        <Botao onClick={() => void carregarLeads()}>Atualizar leads</Botao>
       </div>
 
       <div style={{ background: '#2e303a', padding: 16, borderRadius: 12, marginBottom: 20 }}>
@@ -469,20 +666,28 @@ export default function Admin({ token }: AdminProps) {
             <b>{acesso.quem_viu_nome}</b> viu <b>{acesso.perfil_nome}</b>
           </div>
         ))}
-        <button onClick={() => void carregarAcessos()}>Atualizar acessos</button>
+        <Botao onClick={() => void carregarAcessos()}>Atualizar acessos</Botao>
       </div>
 
-      {mensagem && <p style={{ textAlign: 'center' }}>{mensagem}</p>}
-      <div style={{ textAlign: 'center', marginBottom: 20 }}>
-        <input placeholder="Nome" value={nome} onChange={(e) => setNome(e.target.value)} />
-        <input placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} style={{ marginLeft: 8 }} />
+      {mensagem && (
+        <FeedbackMessage tone={tipoMensagem}>{mensagem}</FeedbackMessage>
+      )}
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          void salvarPessoa();
+        }}
+        style={{ textAlign: 'center', marginBottom: 20 }}
+      >
+        <input aria-label="Nome" placeholder="Nome" maxLength={100} required value={nome} onChange={(e) => setNome(e.target.value)} disabled={acaoEmAndamento !== null} />
+        <input aria-label="E-mail" placeholder="Email" type="email" maxLength={100} required value={email} onChange={(e) => setEmail(e.target.value)} disabled={acaoEmAndamento !== null} style={{ marginLeft: 8 }} />
         <br /><br />
-        <input placeholder="Telefone" value={telefone} onChange={(e) => setTelefone(formatarTelefone(e.target.value))} />
-        <input placeholder="Idade" value={idade} onChange={(e) => setIdade(e.target.value.replace(/\D/g, '').slice(0, 3))} style={{ marginLeft: 8 }} />
+        <input aria-label="Telefone" placeholder="Telefone" inputMode="tel" value={telefone} onChange={(e) => setTelefone(formatarTelefone(e.target.value))} disabled={acaoEmAndamento !== null} />
+        <input aria-label="Idade" placeholder="Idade" inputMode="numeric" value={idade} onChange={(e) => setIdade(e.target.value.replace(/\D/g, '').slice(0, 3))} disabled={acaoEmAndamento !== null} style={{ marginLeft: 8 }} />
         <br /><br />
-        <input placeholder="Usuario" value={usuario} onChange={(e) => setUsuario(e.target.value)} />
-        <input placeholder={editandoId ? 'Nova senha (em branco mantém a atual)' : 'Senha'} type={mostrarSenha ? 'text' : 'password'} value={senha} onChange={(e) => setSenha(e.target.value)} style={{ marginLeft: 8 }} />
-        <button onClick={() => setMostrarSenha((valor) => !valor)} style={{ marginLeft: 8 }}>{mostrarSenha ? 'Ocultar' : 'Mostrar'}</button>
+        <input aria-label="Usuário" placeholder="Usuario" autoComplete="username" maxLength={50} required value={usuario} onChange={(e) => setUsuario(e.target.value)} disabled={acaoEmAndamento !== null} />
+        <input aria-label={editandoId ? 'Nova senha (em branco mantém a atual)' : 'Senha'} placeholder={editandoId ? 'Nova senha (em branco mantém a atual)' : 'Senha'} autoComplete="new-password" type={mostrarSenha ? 'text' : 'password'} minLength={4} maxLength={100} required={!editandoId} value={senha} onChange={(e) => setSenha(e.target.value)} disabled={acaoEmAndamento !== null} style={{ marginLeft: 8 }} />
+        <Botao type="button" onClick={() => setMostrarSenha((valor) => !valor)} disabled={acaoEmAndamento !== null} style={{ marginLeft: 8 }}>{mostrarSenha ? 'Ocultar' : 'Mostrar'}</Botao>
         <br /><br />
         <div style={{ display: 'inline-block', textAlign: 'left', background: '#1f2028', padding: 12, borderRadius: 10 }}>
           {TODOS_SETORES.map((setor) => (
@@ -490,62 +695,118 @@ export default function Admin({ token }: AdminProps) {
               <input
                 type="checkbox"
                 checked={setores.includes(setor.valor)}
+                disabled={acaoEmAndamento !== null}
                 onChange={() => setSetores((atuais) => atuais.includes(setor.valor) ? atuais.filter((valor) => valor !== setor.valor) : [...atuais, setor.valor])}
               /> {setor.nome}
             </label>
           ))}
         </div>
         <br /><br />
-        <button onClick={() => void salvarPessoa()}>{editandoId ? 'Salvar Edicao' : 'Cadastrar'}</button>
-        {editandoId && <button onClick={limparFormulario} style={{ marginLeft: 8 }}>Cancelar</button>}
-      </div>
+        <Botao
+          type="submit"
+          disabled={acaoEmAndamento !== null}
+        >
+          {acaoEmAndamento === 'salvar-pessoa'
+            ? 'Salvando...'
+            : editandoId
+              ? 'Salvar edição'
+              : 'Cadastrar'}
+        </Botao>
+        {editandoId && (
+          <Botao
+            type="button"
+            onClick={limparFormulario}
+            disabled={acaoEmAndamento !== null}
+            style={{ marginLeft: 8 }}
+          >
+            Cancelar
+          </Botao>
+        )}
+      </form>
 
       <div style={{ background: '#1f2028', padding: 16, borderRadius: 12, marginBottom: 20 }}>
         <h3 style={{ textAlign: 'center', marginTop: 0 }}>Perfil de Usuario</h3>
         <div style={{ textAlign: 'center' }}>
-          <select value={perfilId ?? ''} onChange={(e) => { const id = Number(e.target.value); if (id) void carregarPerfil(id); }}>
+          <select aria-label="Selecionar pessoa para editar perfil" value={perfilId ?? ''} disabled={carregandoPerfil} onChange={(e) => { const id = Number(e.target.value); if (id) void carregarPerfil(id); }}>
             <option value="">Escolha a pessoa...</option>
             {pessoas.map((pessoa) => <option key={pessoa.id} value={pessoa.id}>{pessoa.nome} - @{pessoa.usuario}</option>)}
           </select>
         </div>
+        {carregandoPerfil && (
+          <FeedbackMessage tone="info">Carregando perfil...</FeedbackMessage>
+        )}
         {perfilId && (
           <div style={{ textAlign: 'center', marginTop: 14 }}>
             {foto && foto !== '/desenho.webp' && <img src={foto} alt="Foto" style={{ width: 80, height: 80, borderRadius: '50%', objectFit: 'cover' }} />}
             <br /><br />
-            <input placeholder="Link da foto" value={foto} onChange={(e) => setFoto(e.target.value)} /><br />
-            <input placeholder="Cargo" value={cargo} onChange={(e) => setCargo(e.target.value)} /><br />
-            <input placeholder="Instagram" value={instagram} onChange={(e) => setInstagram(e.target.value)} /><br />
-            <input placeholder="WhatsApp" value={whatsapp} onChange={(e) => setWhatsapp(formatarTelefone(e.target.value))} /><br />
-            <textarea placeholder="Bio" value={bio} onChange={(e) => setBio(e.target.value)} /><br />
-            <button onClick={() => void salvarPerfil()}>Salvar Perfil</button>
+            <input aria-label="URL da foto do perfil" placeholder="Link da foto" value={foto} onChange={(e) => setFoto(e.target.value)} /><br />
+            <input aria-label="Cargo" placeholder="Cargo" value={cargo} onChange={(e) => setCargo(e.target.value)} /><br />
+            <input aria-label="Instagram" placeholder="Instagram" value={instagram} onChange={(e) => setInstagram(e.target.value)} /><br />
+            <input aria-label="WhatsApp" placeholder="WhatsApp" inputMode="tel" value={whatsapp} onChange={(e) => setWhatsapp(formatarTelefone(e.target.value))} /><br />
+            <textarea aria-label="Biografia" placeholder="Bio" value={bio} onChange={(e) => setBio(e.target.value)} /><br />
+            <Botao
+              type="button"
+              disabled={acaoEmAndamento !== null}
+              onClick={() => void salvarPerfil()}
+            >
+              {acaoEmAndamento === 'salvar-perfil'
+                ? 'Salvando...'
+                : 'Salvar perfil'}
+            </Botao>
           </div>
         )}
       </div>
 
       <div style={{ textAlign: 'center' }}>
-        <input placeholder="Buscar..." value={busca} onChange={(e) => { setBusca(e.target.value); setPagina(1); }} />
+        <input aria-label="Buscar pessoas" placeholder="Buscar..." value={busca} onChange={(e) => { setBusca(e.target.value); setPagina(1); }} />
       </div>
       <p style={{ textAlign: 'center' }}>Mostrando {pessoasDaPagina.length} de {pessoasFiltradas.length}</p>
-      {carregando ? <p style={{ textAlign: 'center' }}>Carregando...</p> : (
+      {erroListaPessoas && (
+        <FeedbackMessage tone="error">{erroListaPessoas}</FeedbackMessage>
+      )}
+      {carregando ? <FeedbackMessage tone="info">Carregando pessoas...</FeedbackMessage> : (
         <ul style={{ padding: 0 }}>
           {pessoasDaPagina.map((pessoa) => (
             <li key={pessoa.id} style={{ background: '#1f2028', padding: 12, borderRadius: 10, marginBottom: 8, listStyle: 'none', display: 'flex', justifyContent: 'space-between' }}>
               <span>{pessoa.nome} - {pessoa.email} - {(pessoa.setores || [pessoa.setor]).filter(Boolean).join(', ')}</span>
               <span>
-                <button onClick={() => comecarEdicao(pessoa)}>Editar</button>
-                <button onClick={() => void deletarPessoa(pessoa)} style={{ marginLeft: 6 }}>Deletar</button>
+                <Botao onClick={() => comecarEdicao(pessoa)}>Editar</Botao>
+                <Botao
+                  type="button"
+                  disabled={acaoEmAndamento !== null}
+                  onClick={() => void deletarPessoa(pessoa)}
+                  style={{ marginLeft: 6 }}
+                >
+                  {acaoEmAndamento === `excluir-pessoa-${pessoa.id}`
+                    ? 'Excluindo...'
+                    : 'Deletar'}
+                </Botao>
               </span>
             </li>
           ))}
         </ul>
       )}
+      {!carregando && !erroListaPessoas && pessoasFiltradas.length === 0 && (
+        <FeedbackMessage tone="info">
+          Nenhuma pessoa corresponde à busca e ao filtro selecionados.
+        </FeedbackMessage>
+      )}
       <div style={{ textAlign: 'center' }}>
-        <button onClick={() => setPagina((valor) => Math.max(1, valor - 1))} disabled={pagina === 1}>Anterior</button>
+        <Botao onClick={() => setPagina((valor) => Math.max(1, valor - 1))} disabled={pagina === 1}>Anterior</Botao>
         <span> Pagina {pagina} de {totalPaginas} </span>
-        <button onClick={() => setPagina((valor) => Math.min(totalPaginas, valor + 1))} disabled={pagina === totalPaginas}>Proxima</button>
+        <Botao onClick={() => setPagina((valor) => Math.min(totalPaginas, valor + 1))} disabled={pagina === totalPaginas}>Proxima</Botao>
       </div>
       <div style={{ textAlign: 'center', marginTop: 12 }}>
-        <button onClick={() => void limparTudo()} style={{ background: '#ef4444', color: '#fff' }}>Limpar Tudo</button>
+        <Botao
+          type="button"
+          disabled={acaoEmAndamento !== null || pessoas.length === 0}
+          onClick={() => void limparTudo()}
+          style={{ background: '#ef4444', color: '#fff' }}
+        >
+          {acaoEmAndamento === 'limpar-pessoas'
+            ? 'Excluindo pessoas...'
+            : 'Limpar tudo'}
+        </Botao>
       </div>
     </div>
   );

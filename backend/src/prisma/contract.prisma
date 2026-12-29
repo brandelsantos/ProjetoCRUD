@@ -101,14 +101,14 @@ model MetaVendas {
 }
 
 model Pedidos {
-  id          Int                                   @id(map: "pedidos_pkey") @default(autoincrement())
-  pessoaId    Int?                                  @map("pessoa_id")
+  id          Int          @id(map: "pedidos_pkey") @default(autoincrement())
+  pessoaId    Int?         @map("pessoa_id")
   clienteNome String(storage: varchar, length: 100) @map("cliente_nome")
-  valorTotal  Decimal(precision: 10, scale: 2)      @default(0) @map("valor_total")
-  status      String(storage: varchar, length: 20)  @default("confirmado")
-  criadoEm    DateTime(precision: 6)                @default(now()) @map("criado_em")
+  valorTotal  Decimal(precision: 10, scale: 2) @default(0) @map("valor_total")
+  status      String(storage: varchar, length: 20) @default("em_separacao")
+  criadoEm    DateTime(precision: 6) @default(now()) @map("criado_em")
   pedidoItens PedidoItens[]
-  pessoa      Pessoas?                              @relation(fields: [pessoaId], references: [id], onDelete: SetNull, map: "pedidos_pessoa_id_fkey", index: false)
+  pessoa      Pessoas?     @relation(fields: [pessoaId], references: [id], onDelete: SetNull, map: "pedidos_pessoa_id_fkey", index: false)
 
   @@map("pedidos")
 }

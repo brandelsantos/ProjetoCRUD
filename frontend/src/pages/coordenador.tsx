@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { formatarTelefone } from '../utils';
+import FeedbackMessage from '../Componentes/FeedbackMessage';
+import Botao from '../Componentes/botao';
 
 type Produto = {
   id: number;
@@ -42,6 +44,13 @@ export default function Coordenador({ produtos, tipoUsuario }: CoordenadorProps)
     Record<string, string>
   >({});
   const [editandoFornId, setEditandoFornId] = useState<number | null>(null);
+  const [mensagem, setMensagem] = useState('');
+  const [mensagemErro, setMensagemErro] = useState(false);
+  const [salvandoFornecedor, setSalvandoFornecedor] = useState(false);
+  const [excluindoFornecedorId, setExcluindoFornecedorId] = useState<number | null>(
+    null,
+  );
+  const [carregandoFornecedores, setCarregandoFornecedores] = useState(false);
 
   const trocarProduto = (id: string) => {
     setProdutoIds((antes) =>
@@ -54,12 +63,21 @@ export default function Coordenador({ produtos, tipoUsuario }: CoordenadorProps)
   };
 
   const carregarFornecedores = useCallback(async (): Promise<void> => {
+    setCarregandoFornecedores(true);
     try {
       const res = await fetch(`${BASE}/fornecedores`);
       const data = await res.json();
-      if (Array.isArray(data)) setFornecedores(data);
-    } catch {
-      /* ignora */
+      if (!res.ok) throw new Error(data.erro || 'Erro ao carregar fornecedores.');
+      if (!Array.isArray(data))
+        throw new Error('O backend retornou uma lista de fornecedores inválida.');
+      setFornecedores(data);
+    } catch (error) {
+      setMensagem(
+        error instanceof Error ? error.message : 'Erro ao carregar fornecedores.',
+      );
+      setMensagemErro(true);
+    } finally {
+      setCarregandoFornecedores(false);
     }
   }, []);
 
@@ -69,63 +87,107 @@ export default function Coordenador({ produtos, tipoUsuario }: CoordenadorProps)
 
   async function cadastrarFornecedor(): Promise<void> {
     if (!nome.trim()) {
-      alert('Coloca o nome do fornecedor!');
+      setMensagem('Informe o nome do fornecedor.');
+      setMensagemErro(true);
       return;
     }
-    if (editandoFornId !== null) {
-      await fetch(`${BASE}/fornecedores/${editandoFornId}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          nome: nome.trim(),
-          telefone,
-          bairro,
-          cidade,
-          estado,
-          tipo: tipoUsuario,
-        }),
-      });
-      alert('Fornecedor editado!');
+    const quantidadeMinimaNumero = Number(quantidadeMinima);
+    const prazoNumero = Number(prazo);
+    if (
+      !Number.isSafeInteger(quantidadeMinimaNumero) ||
+      quantidadeMinimaNumero <= 0
+    ) {
+      setMensagem('A quantidade mínima deve ser um inteiro maior que zero.');
+      setMensagemErro(true);
+      return;
+    }
+    if (!Number.isSafeInteger(prazoNumero) || prazoNumero <= 0) {
+      setMensagem('O prazo deve ser um inteiro maior que zero.');
+      setMensagemErro(true);
+      return;
+    }
+    if (
+      telefone &&
+      ![10, 11].includes(telefone.replace(/\D/g, '').length)
+    ) {
+      setMensagem('Informe um telefone com DDD e 10 ou 11 dígitos.');
+      setMensagemErro(true);
+      return;
+    }
+    const precoInvalido = produtoIds.some((id) => {
+      const preco = precosPorProduto[id];
+      return (
+        !preco?.trim() ||
+        !Number.isFinite(Number(preco)) ||
+        Number(preco) < 0
+      );
+    });
+    if (precoInvalido) {
+      setMensagem('Informe um preço de atacado válido para cada produto marcado.');
+      setMensagemErro(true);
+      return;
+    }
+    setSalvandoFornecedor(true);
+    setMensagem('');
+    setMensagemErro(false);
+    try {
+      const editando = editandoFornId !== null;
+      const res = await fetch(
+        editando
+          ? `${BASE}/fornecedores/${editandoFornId}`
+          : `${BASE}/fornecedores`,
+        {
+          method: editando ? 'PUT' : 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            nome: nome.trim(),
+            telefone,
+            bairro,
+            cidade,
+            estado,
+            produtos: produtoIds.map((id) => ({
+              produto_id: Number(id),
+              preco_atacado: precosPorProduto[id]
+                ? Number(precosPorProduto[id])
+                : null,
+            })),
+            produto_id: produtoIds.length > 0 ? Number(produtoIds[0]) : null,
+            quantidade_minima: Number(quantidadeMinima),
+            prazo_entrega_dias: Number(prazo),
+            tipo: tipoUsuario,
+          }),
+        },
+      );
+      const data = await res.json();
+      if (!res.ok)
+        throw new Error(
+          data.erro ||
+            (editando
+              ? 'Erro ao editar fornecedor.'
+              : 'Erro ao cadastrar fornecedor.'),
+        );
+      setMensagem(
+        editando
+          ? 'Fornecedor atualizado com sucesso.'
+          : 'Fornecedor cadastrado com sucesso.',
+      );
       setEditandoFornId(null);
       setNome('');
       setTelefone('');
       setBairro('');
-      void carregarFornecedores();
-      return;
+      setProdutoIds([]);
+      setPrecosPorProduto({});
+      await carregarFornecedores();
+    } catch (error) {
+      setMensagem(
+        error instanceof Error
+          ? error.message
+          : 'Não foi possível salvar o fornecedor.',
+      );
+      setMensagemErro(true);
+    } finally {
+      setSalvandoFornecedor(false);
     }
-    const res = await fetch(`${BASE}/fornecedores`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        nome: nome.trim(),
-        telefone,
-        bairro,
-        cidade,
-        estado,
-        produtos: produtoIds.map((id) => ({
-          produto_id: Number(id),
-          preco_atacado: precosPorProduto[id]
-            ? Number(precosPorProduto[id])
-            : null,
-        })),
-        produto_id: produtoIds.length > 0 ? Number(produtoIds[0]) : null,
-        quantidade_minima: Number(quantidadeMinima),
-        prazo_entrega_dias: Number(prazo),
-        tipo: tipoUsuario,
-      }),
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      alert(data.erro || 'Erro ao cadastrar');
-      return;
-    }
-    alert('Fornecedor cadastrado!');
-    setNome('');
-    setTelefone('');
-    setBairro('');
-    setProdutoIds([]);
-    setPrecosPorProduto({});
-    void carregarFornecedores();
   }
 
   function comecarEditarFornecedor(fornecedor: Fornecedor) {
@@ -153,11 +215,31 @@ export default function Coordenador({ produtos, tipoUsuario }: CoordenadorProps)
   }
 
   async function excluirFornecedor(id: number, fornecedorNome: string) {
-    if (!confirm(`Apagar ${fornecedorNome}?`)) return;
-    await fetch(`${BASE}/fornecedores/${id}?tipo=${tipoUsuario}`, {
-      method: 'DELETE',
-    });
-    void carregarFornecedores();
+    if (
+      !confirm(
+        `Excluir o fornecedor ${fornecedorNome}? Esta ação não pode ser desfeita.`,
+      )
+    )
+      return;
+    setExcluindoFornecedorId(id);
+    setMensagem('');
+    setMensagemErro(false);
+    try {
+      const res = await fetch(`${BASE}/fornecedores/${id}?tipo=${tipoUsuario}`, {
+        method: 'DELETE',
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.erro || 'Erro ao excluir fornecedor.');
+      setMensagem(`${fornecedorNome} foi excluído.`);
+      await carregarFornecedores();
+    } catch (error) {
+      setMensagem(
+        error instanceof Error ? error.message : 'Erro ao excluir fornecedor.',
+      );
+      setMensagemErro(true);
+    } finally {
+      setExcluindoFornecedorId(null);
+    }
   }
 
   return (
@@ -168,7 +250,16 @@ export default function Coordenador({ produtos, tipoUsuario }: CoordenadorProps)
       <p style={{ textAlign: 'center', color: '#9ca3af' }}>
         Envio de cadastro de fornecedores
       </p>
-      <div
+      {mensagem && (
+        <FeedbackMessage tone={mensagemErro ? 'error' : 'success'}>
+          {mensagem}
+        </FeedbackMessage>
+      )}
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          void cadastrarFornecedor();
+        }}
         style={{
           background: '#1f2028',
           padding: 16,
@@ -186,32 +277,44 @@ export default function Coordenador({ produtos, tipoUsuario }: CoordenadorProps)
           }}
         >
           <input
+            aria-label="Nome da empresa"
             placeholder="Nome da empresa *"
+            required
             value={nome}
             onChange={(e) => setNome(e.target.value)}
+            disabled={salvandoFornecedor}
           />
           <input
+            aria-label="Telefone do fornecedor"
             placeholder="Telefone"
+            inputMode="tel"
             value={telefone}
             onChange={(e) => setTelefone(formatarTelefone(e.target.value))}
+            disabled={salvandoFornecedor}
           />
           <input
+            aria-label="Bairro do fornecedor"
             placeholder="Bairro"
             value={bairro}
             onChange={(e) => setBairro(e.target.value)}
+            disabled={salvandoFornecedor}
           />
           <input
+            aria-label="Cidade do fornecedor"
             placeholder="Cidade"
             value={cidade}
             onChange={(e) => setCidade(e.target.value)}
+            disabled={salvandoFornecedor}
             style={{ width: 120 }}
           />
           <input
+            aria-label="Estado do fornecedor"
             placeholder="UF"
             value={estado}
             onChange={(e) =>
               setEstado(e.target.value.toUpperCase().slice(0, 2))
             }
+            disabled={salvandoFornecedor}
             style={{ width: 60 }}
           />
         </div>
@@ -268,6 +371,7 @@ export default function Coordenador({ produtos, tipoUsuario }: CoordenadorProps)
                     type="checkbox"
                     checked={produtoIds.includes(String(prod.id))}
                     onChange={() => trocarProduto(String(prod.id))}
+                    disabled={salvandoFornecedor}
                     style={{
                       width: 16,
                       height: 16,
@@ -308,7 +412,7 @@ export default function Coordenador({ produtos, tipoUsuario }: CoordenadorProps)
             </p>
           ) : (
             produtoIds.map((id) => {
-              const prod = produtos.find((p: any) => String(p.id) === id);
+              const prod = produtos.find((p) => String(p.id) === id);
               return (
                 <div
                   key={id}
@@ -326,9 +430,15 @@ export default function Coordenador({ produtos, tipoUsuario }: CoordenadorProps)
                     {prod?.nome || `Produto ${id}`}
                   </span>
                   <input
+                    aria-label={`Preço de atacado para ${prod?.nome || `produto ${id}`}`}
                     placeholder="Preço atacado R$"
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    required
                     value={precosPorProduto[id] || ''}
                     onChange={(e) => setPrecoProduto(id, e.target.value)}
+                    disabled={salvandoFornecedor}
                     style={{ width: 110 }}
                   />
                 </div>
@@ -336,19 +446,32 @@ export default function Coordenador({ produtos, tipoUsuario }: CoordenadorProps)
             })
           )}
           <input
+            aria-label="Quantidade mínima"
             placeholder="Qtd mínima"
+            type="number"
+            min="1"
+            step="1"
+            required
             value={quantidadeMinima}
             onChange={(e) => setQuantidadeMinima(e.target.value)}
+            disabled={salvandoFornecedor}
             style={{ width: 90 }}
           />
           <input
+            aria-label="Prazo de entrega em dias"
             placeholder="Prazo dias"
+            type="number"
+            min="1"
+            step="1"
+            required
             value={prazo}
             onChange={(e) => setPrazo(e.target.value)}
+            disabled={salvandoFornecedor}
             style={{ width: 90 }}
           />
-          <button
-            onClick={cadastrarFornecedor}
+          <Botao
+            type="submit"
+            disabled={salvandoFornecedor}
             style={{
               background: '#f59e0b',
               color: '#fff',
@@ -359,12 +482,41 @@ export default function Coordenador({ produtos, tipoUsuario }: CoordenadorProps)
               cursor: 'pointer',
             }}
           >
-            Cadastrar fornecedor
-          </button>
+            {salvandoFornecedor
+              ? 'Salvando fornecedor...'
+              : editandoFornId !== null
+                ? 'Salvar alterações'
+                : 'Cadastrar fornecedor'}
+          </Botao>
+          {editandoFornId !== null && (
+            <Botao
+              type="button"
+              disabled={salvandoFornecedor}
+              onClick={() => {
+                setEditandoFornId(null);
+                setNome('');
+                setTelefone('');
+                setBairro('');
+                setCidade('Manaus');
+                setEstado('AM');
+                setProdutoIds([]);
+                setPrecosPorProduto({});
+                setQuantidadeMinima('50');
+                setPrazo('180');
+                setMensagem('');
+              }}
+            >
+              Cancelar edição
+            </Botao>
+          )}
         </div>
-      </div>
+      </form>
       <h3>Fornecedores cadastrados - {fornecedores.length}</h3>
-      {fornecedores.length === 0 ? (
+      {carregandoFornecedores ? (
+        <p role="status" aria-live="polite">
+          Carregando fornecedores...
+        </p>
+      ) : fornecedores.length === 0 ? (
         <p style={{ color: '#9ca3af' }}>Nenhum fornecedor ainda.</p>
       ) : (
         <ul style={{ padding: 0 }}>
@@ -386,8 +538,10 @@ export default function Coordenador({ produtos, tipoUsuario }: CoordenadorProps)
                 {f.telefone}
               </span>
               <span>
-                <button
+                <Botao
+                  type="button"
                   onClick={() => comecarEditarFornecedor(f)}
+                  disabled={salvandoFornecedor || excluindoFornecedorId !== null}
                   style={{
                     background: '#f59e0b',
                     color: '#fff',
@@ -399,9 +553,14 @@ export default function Coordenador({ produtos, tipoUsuario }: CoordenadorProps)
                   }}
                 >
                   Editar
-                </button>
-                <button
+                </Botao>
+                <Botao
+                  type="button"
                   onClick={() => excluirFornecedor(f.id, f.nome)}
+                  disabled={
+                    salvandoFornecedor ||
+                    excluindoFornecedorId !== null
+                  }
                   style={{
                     background: '#ef4444',
                     color: '#fff',
@@ -411,8 +570,8 @@ export default function Coordenador({ produtos, tipoUsuario }: CoordenadorProps)
                     cursor: 'pointer',
                   }}
                 >
-                  Apagar
-                </button>
+                  {excluindoFornecedorId === f.id ? 'Excluindo...' : 'Apagar'}
+                </Botao>
               </span>
             </li>
           ))}

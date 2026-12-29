@@ -172,17 +172,20 @@ ALTER TABLE pessoas ADD COLUMN IF NOT EXISTS setores TEXT[] DEFAULT ARRAY['admin
 -- Adiciona coluna de foto do produto (link da imagem)
 ALTER TABLE produtos ADD COLUMN IF NOT EXISTS imagem_url TEXT DEFAULT '';
 
+-- Estado de coluna para que fique oculto caso esgote o estoque
+ALTER TABLE produtos ADD COLUMN IF NOT EXISTS oculto BOOLEAN DEFAULT FALSE;
+
 
 
 UPDATE pessoas SET setores = ARRAY[setor] WHERE setores IS NULL OR array_length(setores, 1) IS NULL;
 UPDATE pessoas SET setores = ARRAY['admin'] WHERE setor = 'admin' AND (setores IS NULL OR array_length(setores, 1) IS NULL);
 
-INSERT INTO produtos (nome, preco, quantidade, descricao, setor) VALUES
-  ('Tecpix', 299.90, 50, 'Camera mais vendida do mercado!', 'vendas'),
-  ('Caneta', 2.99, 50, 'Caneta esferografica', 'vendas'),
-  ('Mouse gamer', 699.50, 50, 'Mouse gamer ergonomico', 'vendas'),
-  ('SSD SATA 3 2TB', 2999.99, 50, 'SSD elite', 'vendas'),
-  ('Teclado gamer', 150, 50, 'Teclado mecanico gamer', 'vendas')
+INSERT INTO produtos (nome, preco, quantidade, descricao, setor, oculto) VALUES
+  ('Tecpix', 299.90, 50, 'Camera mais vendida do mercado!', 'vendas', FALSE),
+  ('Caneta', 2.99, 50, 'Caneta esferografica', 'vendas', FALSE),
+  ('Mouse gamer', 699.50, 50, 'Mouse gamer ergonomico', 'vendas', FALSE),
+  ('SSD SATA 3 2TB', 2999.99, 50, 'SSD elite', 'vendas', FALSE),
+  ('Teclado gamer', 150, 50, 'Teclado mecanico gamer', 'vendas', FALSE)
 ON CONFLICT (nome) DO NOTHING;
 
 INSERT INTO usuarios (usuario, senha, tipo) VALUES

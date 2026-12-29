@@ -1,4 +1,6 @@
-import { useState } from 'react';
+import { useState, type Dispatch, type SetStateAction } from 'react';
+import FeedbackMessage from '../Componentes/FeedbackMessage';
+import Botao from '../Componentes/botao';
 
 type Produto = Readonly<{
   id: number;
@@ -11,6 +13,10 @@ type Produto = Readonly<{
 
 type ClienteProps = Readonly<{
   produtos: Produto[];
+  carrinho: Record<number, number>;
+  setCarrinho: Dispatch<SetStateAction<Record<number, number>>>;
+  statusProdutos: StatusProdutos;
+  erroProdutos: string;
   temAcessoCliente: boolean;
   ehCliente: boolean;
   idPessoaLogada: number | null;
@@ -20,8 +26,11 @@ type ClienteProps = Readonly<{
 
 type PedidoResponse = Readonly<{
   id?: number;
+  valor_total?: number | string;
   erro?: string;
 }>;
+
+type StatusProdutos = 'idle' | 'loading' | 'success' | 'error';
 
 const BASE = import.meta.env.VITE_API_URL || 'http://localhost:3001';
 
@@ -32,6 +41,10 @@ const moeda = new Intl.NumberFormat('pt-BR', {
 
 export default function Cliente({
   produtos,
+  carrinho,
+  setCarrinho,
+  statusProdutos,
+  erroProdutos,
   temAcessoCliente,
   ehCliente,
   idPessoaLogada,
@@ -43,6 +56,10 @@ export default function Cliente({
   return (
     <ClienteLoja
       produtos={produtos}
+      carrinho={carrinho}
+      setCarrinho={setCarrinho}
+      statusProdutos={statusProdutos}
+      erroProdutos={erroProdutos}
       ehCliente={ehCliente}
       idPessoaLogada={idPessoaLogada}
       token={token}
@@ -53,6 +70,10 @@ export default function Cliente({
 
 type ClienteLojaProps = Readonly<{
   produtos: Produto[];
+  carrinho: Record<number, number>;
+  setCarrinho: Dispatch<SetStateAction<Record<number, number>>>;
+  statusProdutos: StatusProdutos;
+  erroProdutos: string;
   ehCliente: boolean;
   idPessoaLogada: number | null;
   token: string;
@@ -61,12 +82,15 @@ type ClienteLojaProps = Readonly<{
 
 function ClienteLoja({
   produtos,
+  carrinho,
+  setCarrinho,
+  statusProdutos,
+  erroProdutos,
   ehCliente,
   idPessoaLogada,
   token,
   carregarProdutos,
 }: ClienteLojaProps) {
-  const [carrinho, setCarrinho] = useState<Record<number, number>>({});
   const [enviandoPedido, setEnviandoPedido] = useState(false);
   const [mensagemPedido, setMensagemPedido] = useState('');
   const [erroPedido, setErroPedido] = useState(false);
@@ -105,7 +129,14 @@ function ClienteLoja({
   }
 
   async function finalizarPedido() {
-    if (!ehCliente || !idPessoaLogada || !token || itens.length === 0) return;
+    if (
+      !ehCliente ||
+      !idPessoaLogada ||
+      !token ||
+      itens.length === 0 ||
+      statusProdutos !== 'success'
+    )
+      return;
 
     setEnviandoPedido(true);
     setMensagemPedido('');
@@ -132,10 +163,13 @@ function ClienteLoja({
         if (res.status === 409) await carregarProdutos();
         return;
       }
+      if (typeof data.id !== 'number' || data.valor_total == null) {
+        throw new Error('O backend retornou uma confirmação de pedido inválida.');
+      }
 
       setCarrinho({});
       setMensagemPedido(
-        `Pedido #${data.id} confirmado. O estoque foi atualizado.`,
+        `Pedido #${data.id} confirmado. Total: ${moeda.format(Number(data.valor_total))}. O estoque foi atualizado.`,
       );
       await carregarProdutos();
     } catch (error) {
@@ -169,7 +203,23 @@ function ClienteLoja({
       >
         <section>
           <h2>Produtos à venda</h2>
-          {disponiveis.length === 0 ? (
+          {statusProdutos === 'idle' || statusProdutos === 'loading' ? (
+            <FeedbackMessage tone="info">
+              Carregando produtos...
+            </FeedbackMessage>
+          ) : statusProdutos === 'error' ? (
+            <div>
+              <FeedbackMessage tone="error">
+                {erroProdutos || 'Não foi possível carregar os produtos.'}
+              </FeedbackMessage>
+              <Botao
+                type="button"
+                onClick={() => void carregarProdutos()}
+              >
+                Tentar novamente
+              </Botao>
+            </div>
+          ) : disponiveis.length === 0 ? (
             <p style={{ color: '#9ca3af' }}>
               No momento, não há produtos disponíveis.
             </p>
@@ -221,7 +271,7 @@ function ClienteLoja({
                       )}{' '}
                       disponível(is)
                     </p>
-                    <button
+                    <Botao
                       type="button"
                       onClick={() => adicionar(produto)}
                       disabled={semEstoque}
@@ -239,7 +289,7 @@ function ClienteLoja({
                       {semEstoque
                         ? 'Estoque no carrinho'
                         : 'Adicionar ao carrinho'}
-                    </button>
+                    </Botao>
                   </article>
                 );
               })}
@@ -257,7 +307,13 @@ function ClienteLoja({
             top: 16,
           }}
         >
-          <h2 style={{ marginTop: 0 }}>🛒 Carrinho ({quantidadeTotal})</h2>
+          <h2
+            style={{ marginTop: 0 }}
+            aria-live="polite"
+            aria-atomic="true"
+          >
+            🛒 Carrinho ({quantidadeTotal})
+          </h2>
           {itens.length === 0 ? (
             <p style={{ color: '#9ca3af' }}>Seu carrinho está vazio.</p>
           ) : (
@@ -279,6 +335,12 @@ function ClienteLoja({
                     <div style={{ color: '#9ca3af', fontSize: 13 }}>
                       {moeda.format(Number(produto.preco))} cada
                     </div>
+                    <div style={{ color: '#9ca3af', fontSize: 13 }}>
+                      Subtotal:{' '}
+                      {moeda.format(
+                        Number(produto.preco) * carrinho[produto.id],
+                      )}
+                    </div>
                   </div>
                   <div
                     style={{
@@ -288,27 +350,30 @@ function ClienteLoja({
                       flexShrink: 0,
                     }}
                   >
-                    <button
+                    <Botao
                       type="button"
                       aria-label={`Remover uma unidade de ${produto.nome}`}
                       onClick={() => alterarQuantidade(produto, -1)}
+                      disabled={enviandoPedido}
                     >
                       −
-                    </button>
+                    </Botao>
                     <span>{carrinho[produto.id]}</span>
-                    <button
+                    <Botao
                       type="button"
                       aria-label={`Adicionar uma unidade de ${produto.nome}`}
                       onClick={() => alterarQuantidade(produto, 1)}
                       disabled={
+                        enviandoPedido ||
                         carrinho[produto.id] >= Number(produto.quantidade)
                       }
                     >
                       +
-                    </button>
-                    <button
+                    </Botao>
+                    <Botao
                       type="button"
                       aria-label={`Remover ${produto.nome} do carrinho`}
+                      disabled={enviandoPedido}
                       onClick={() =>
                         setCarrinho((atual) => {
                           const restante = { ...atual };
@@ -318,18 +383,22 @@ function ClienteLoja({
                       }
                     >
                       Remover
-                    </button>
+                    </Botao>
                   </div>
                 </div>
               ))}
-              <p style={{ textAlign: 'right', fontSize: 18, fontWeight: 700 }}>
+              <p
+                style={{ textAlign: 'right', fontSize: 18, fontWeight: 700 }}
+                aria-live="polite"
+                aria-atomic="true"
+              >
                 Total: {moeda.format(valorTotal)}
               </p>
               {ehCliente && idPessoaLogada ? (
-                <button
+                <Botao
                   type="button"
                   onClick={() => void finalizarPedido()}
-                  disabled={enviandoPedido}
+                  disabled={enviandoPedido || statusProdutos !== 'success'}
                   style={{
                     width: '100%',
                     background: '#22c55e',
@@ -343,23 +412,21 @@ function ClienteLoja({
                   }}
                 >
                   {enviandoPedido ? 'Confirmando...' : 'Finalizar pedido'}
-                </button>
+                </Botao>
               ) : (
                 <p style={{ color: '#9ca3af', fontSize: 13 }}>
                   Para finalizar, entre com uma conta do setor Cliente.
                 </p>
               )}
               {mensagemPedido && (
-                <p
-                  role={erroPedido ? 'alert' : 'status'}
-                  style={{ color: erroPedido ? '#f87171' : '#22c55e' }}
-                >
+                <FeedbackMessage tone={erroPedido ? 'error' : 'success'}>
                   {mensagemPedido}
-                </p>
+                </FeedbackMessage>
               )}
-              <button
+              <Botao
                 type="button"
                 onClick={() => setCarrinho({})}
+                disabled={enviandoPedido}
                 style={{
                   width: '100%',
                   background: '#4b5563',
@@ -371,7 +438,7 @@ function ClienteLoja({
                 }}
               >
                 Limpar carrinho
-              </button>
+              </Botao>
             </>
           )}
         </aside>

@@ -1,3 +1,5 @@
+import Botao from './botao';
+
 type MenuItem = {
   aba: string;
   label: string;
@@ -26,6 +28,13 @@ export default function MenuAbas({
       visible: temAcesso('compras'),
       cor: '#8b5cf6',
       ativa: '#6d28d9',
+    },
+    {
+      aba: 'fornecimentos',
+      label: '📦 Fornecimentos',
+      visible: temAcesso('fornecimentos') || temAcesso('coordenador'),
+      cor: '#f97316',
+      ativa: '#c2410c',
     },
     {
       aba: 'anuncio-compras',
@@ -83,8 +92,9 @@ export default function MenuAbas({
       {abas
         .filter((item) => item.visible)
         .map((item) => (
-          <button
+          <Botao
             key={item.aba}
+            type="button"
             onClick={() => onSelecionar(item.aba)}
             aria-current={aba === item.aba ? 'page' : undefined}
             style={{
@@ -97,9 +107,10 @@ export default function MenuAbas({
             }}
           >
             {item.label}
-          </button>
+          </Botao>
         ))}
-      <button
+      <Botao
+        type="button"
         onClick={onSair}
         style={{
           background: '#6b7280',
@@ -111,7 +122,7 @@ export default function MenuAbas({
         }}
       >
         Sair
-      </button>
+      </Botao>
     </nav>
   );
 }

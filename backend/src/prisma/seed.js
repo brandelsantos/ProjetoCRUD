@@ -1,6 +1,9 @@
 require("dotenv").config();
 
 const { db } = require("./db.ts");
+const { BigNumber } = require("@prisma/orm-postgres/runtime");
+
+const decimal = (value) => new BigNumber(String(value));
 
 async function ensure(model, where, data) {
   const existing = await model.where(where).first();
@@ -16,27 +19,36 @@ async function seed(client) {
     ["Teclado gamer", 150, "Teclado mecanico gamer"],
   ];
   for (const [nome, preco, descricao] of products) {
-    await ensure(client.Produtos, { nome }, {
-      nome,
-      preco,
-      quantidade: 50,
-      descricao,
-      setor: "vendas",
-    });
+    await ensure(
+      client.Produtos,
+      { nome },
+      {
+        nome,
+        preco: decimal(preco),
+        quantidade: 50,
+        descricao,
+        setor: "vendas",
+      },
+    );
   }
 
   for (const [usuario, tipo] of [
     ["admin", "admin"],
     ["compras", "compras"],
+    ["fornecimentos", "fornecimentos"],
     ["vendas", "vendas"],
     ["marketing", "marketing"],
     ["coordenador", "coordenador"],
     ["cliente", "cliente"],
   ]) {
-    await ensure(client.Usuarios, { usuario }, { usuario, senha: "1234", tipo });
+    await ensure(
+      client.Usuarios,
+      { usuario },
+      { usuario, senha: "1234", tipo },
+    );
   }
 
-  await ensure(client.MetaVendas, { id: 1 }, { id: 1, valor: 10000 });
+  await ensure(client.MetaVendas, { id: 1 }, { id: 1, valor: decimal(10000) });
 
   const suppliers = [
     ["Atacadão Manaus", "(92) 99999-0001", "Distrito Industrial"],
@@ -64,8 +76,13 @@ async function seed(client) {
   ];
   for (const [productName, supplierName, price, minimum] of links) {
     const product = await client.Produtos.where({ nome: productName }).first();
-    const supplier = await client.Fornecedores.where({ nome: supplierName }).first();
-    if (!product || !supplier) throw new Error(`Seed relation is missing: ${productName}/${supplierName}`);
+    const supplier = await client.Fornecedores.where({
+      nome: supplierName,
+    }).first();
+    if (!product || !supplier)
+      throw new Error(
+        `Seed relation is missing: ${productName}/${supplierName}`,
+      );
     const existing = await client.ProdutoFornecedores.where({
       produtoId: product.id,
       fornecedorId: supplier.id,
@@ -74,7 +91,7 @@ async function seed(client) {
       await client.ProdutoFornecedores.create({
         produtoId: product.id,
         fornecedorId: supplier.id,
-        precoAtacado: price,
+        precoAtacado: decimal(price),
         quantidadeMinima: minimum,
         prazoEntregaDias: 180,
       });

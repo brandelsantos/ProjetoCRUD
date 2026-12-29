@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
+import FeedbackMessage from '../Componentes/FeedbackMessage';
+import Botao from '../Componentes/botao';
 
 type Produto = {
   id: number;
@@ -58,92 +60,159 @@ export default function VendasPage(props: VendasPageProps) {
   const [novoProdutoQtd, setNovoProdutoQtd] = useState('');
   const [novoProdutoDescricao, setNovoProdutoDescricao] = useState('');
   const [novoProdutoFoto, setNovoProdutoFoto] = useState('');
+  const [editandoProdutoId, setEditandoProdutoId] = useState<number | null>(
+    null,
+  );
+  const [edicaoProduto, setEdicaoProduto] = useState({
+    nome: '',
+    preco: '',
+    quantidade: '',
+    descricao: '',
+  });
+  const [mensagem, setMensagem] = useState('');
+  const [mensagemErro, setMensagemErro] = useState(false);
+  const [acaoEmAndamento, setAcaoEmAndamento] = useState<string | null>(null);
+
+  function notificar(texto: string, erro = false) {
+    setMensagem(texto);
+    setMensagemErro(erro);
+  }
 
   const carregarMetaVendas = useCallback(async (): Promise<void> => {
     try {
       const res = await fetch(`${BASE}/meta-vendas`);
       const data = await res.json();
+      if (!res.ok) throw new Error(data.erro || 'Erro ao carregar a meta.');
       setMetaVendas(Number(data.meta || 10000));
       setVendidoVendas(Number(data.vendido || 0));
       const resV = await fetch(`${BASE}/vendas`);
       const dadosVendas = await resV.json();
+      if (!resV.ok)
+        throw new Error(dadosVendas.erro || 'Erro ao carregar as vendas.');
       if (Array.isArray(dadosVendas)) setUltimasVendas(dadosVendas);
-      else setUltimasVendas([]);
-    } catch {
-      /* ignora */
+      else throw new Error('O backend retornou uma lista de vendas inválida.');
+    } catch (error) {
+      notificar(
+        error instanceof Error ? error.message : 'Erro ao carregar o painel.',
+        true,
+      );
     }
   }, []);
 
   async function salvarMetaVendas(): Promise<void> {
-    await fetch(`${BASE}/meta-vendas`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        valor: Number(novaMeta),
-        tipo: tipoUsuario,
-      }),
-    });
-    setNovaMeta('');
-    await carregarMetaVendas();
+    const valor = Number(novaMeta);
+    if (!novaMeta.trim() || !Number.isFinite(valor) || valor <= 0) {
+      notificar('Informe uma meta maior que zero.', true);
+      return;
+    }
+    setAcaoEmAndamento('salvar-meta');
+    try {
+      const res = await fetch(`${BASE}/meta-vendas`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ valor, tipo: tipoUsuario }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.erro || 'Não foi possível salvar a meta.');
+      setNovaMeta('');
+      notificar('Meta de vendas atualizada.');
+      await carregarMetaVendas();
+    } catch (error) {
+      notificar(
+        error instanceof Error ? error.message : 'Erro ao salvar a meta.',
+        true,
+      );
+    } finally {
+      setAcaoEmAndamento(null);
+    }
   }
 
   async function registrarVenda(): Promise<void> {
     if (!vendaVendedorId) {
-      alert('Escolhe quem vendeu!');
+      notificar('Selecione quem realizou a venda.', true);
       return;
     }
     if (!vendaProdutoId) {
-      alert('Escolhe o produto!');
+      notificar('Selecione o produto vendido.', true);
+      return;
+    }
+    const quantidade = Number(vendaQtd);
+    const produtoSelecionado = produtos.find(
+      (produto) => produto.id === Number(vendaProdutoId),
+    );
+    if (!Number.isSafeInteger(quantidade) || quantidade <= 0) {
+      notificar('Informe uma quantidade inteira maior que zero.', true);
+      return;
+    }
+    if (
+      produtoSelecionado &&
+      quantidade > Number(produtoSelecionado.quantidade)
+    ) {
+      notificar('A quantidade informada excede o estoque disponível.', true);
       return;
     }
     const vendedor = pessoas.find((p) => p.id === Number(vendaVendedorId));
-    const res = await fetch(`${BASE}/vendas`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        produto_id: Number(vendaProdutoId),
-        quantidade: Number(vendaQtd),
-        vendedor_id: Number(vendaVendedorId),
-        vendedor_nome: vendedor?.nome || '',
-        tipo: tipoUsuario,
-      }),
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      alert('Erro do backend: ' + data.erro);
-      return;
+    setAcaoEmAndamento('registrar-venda');
+    try {
+      const res = await fetch(`${BASE}/vendas`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          produto_id: Number(vendaProdutoId),
+          quantidade,
+          vendedor_id: Number(vendaVendedorId),
+          vendedor_nome: vendedor?.nome || '',
+          tipo: tipoUsuario,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.erro || 'Não foi possível registrar a venda.');
+      notificar(
+        `Venda registrada: ${vendedor?.nome || 'vendedor'} vendeu ${quantidade} unidade(s), total de R$ ${Number(data.valorTotal).toFixed(2)}.`,
+      );
+      setVendaVendedorId('');
+      setVendaProdutoId('');
+      setVendaQtd('1');
+      await carregarMetaVendas();
+      await carregarProdutos();
+    } catch (error) {
+      notificar(
+        error instanceof Error ? error.message : 'Erro ao registrar a venda.',
+        true,
+      );
+    } finally {
+      setAcaoEmAndamento(null);
     }
-    alert(
-      `Venda registrada! ${vendedor?.nome} vendeu - R$ ${data.valorTotal}`,
-    );
-    setVendaVendedorId('');
-    setVendaProdutoId('');
-    setVendaQtd('1');
-    await carregarMetaVendas();
-    await carregarProdutos();
   }
 
   async function cadastrarProduto(): Promise<void> {
     if (!novoProdutoNome.trim()) {
-      alert('Coloca o nome do produto!');
+      notificar('Informe o nome do produto.', true);
       return;
     }
-    if (!novoProdutoPreco.trim()) {
-      alert('Coloca o preço!');
+    const preco = Number(novoProdutoPreco);
+    const quantidade = Number(novoProdutoQtd);
+    if (!novoProdutoPreco.trim() || !Number.isFinite(preco) || preco < 0) {
+      notificar('Informe um preço válido, igual ou maior que zero.', true);
       return;
     }
-    if (!novoProdutoQtd.trim()) {
-      alert('Coloca a quantidade');
+    if (
+      !novoProdutoQtd.trim() ||
+      !Number.isSafeInteger(quantidade) ||
+      quantidade < 0
+    ) {
+      notificar('Informe uma quantidade inteira igual ou maior que zero.', true);
       return;
     }
+    setAcaoEmAndamento('cadastrar-produto');
     try {
       const res = await fetch(`${BASE}/produtos`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           nome: novoProdutoNome.trim(),
-          preco: Number(novoProdutoPreco),
-          quantidade: Number(novoProdutoQtd),
+          preco,
+          quantidade,
           descricao: novoProdutoDescricao.trim(),
           imagem_url: novoProdutoFoto.trim() || null,
           setor: 'vendas',
@@ -152,56 +221,112 @@ export default function VendasPage(props: VendasPageProps) {
       });
       const data = await res.json();
       if (!res.ok) {
-        alert(data.erro || 'Erro ao cadastrar produto');
-        return;
+        throw new Error(data.erro || 'Erro ao cadastrar produto.');
       }
-      alert('Produto cadastrado com sucesso!');
+      notificar('Produto cadastrado com sucesso.');
       setNovoProdutoNome('');
       setNovoProdutoPreco('');
       setNovoProdutoQtd('');
       setNovoProdutoDescricao('');
       setNovoProdutoFoto('');
-      void carregarProdutos();
-    } catch {
-      alert('Erro ao conectar no backend');
+      await carregarProdutos();
+    } catch (error) {
+      notificar(
+        error instanceof Error ? error.message : 'Erro ao cadastrar produto.',
+        true,
+      );
+    } finally {
+      setAcaoEmAndamento(null);
     }
   }
 
   async function excluirProduto(id: number): Promise<void> {
     if (tipoUsuario !== 'admin') {
-      alert('Só o admin pode excluir!');
+      notificar('Somente o administrador pode excluir produtos.', true);
       return;
     }
-    if (!confirm('Tem certeza que quer excluir este produto?')) return;
-    await fetch(`${BASE}/produtos/${id}?tipo=${tipoUsuario}`, {
-      method: 'DELETE',
-    });
-    void carregarProdutos();
+    if (!confirm('Excluir este produto? Esta ação não pode ser desfeita.')) return;
+    setAcaoEmAndamento(`excluir-produto-${id}`);
+    try {
+      const res = await fetch(`${BASE}/produtos/${id}?tipo=${tipoUsuario}`, {
+        method: 'DELETE',
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.erro || 'Erro ao excluir produto.');
+      notificar('Produto excluído.');
+      await carregarProdutos();
+    } catch (error) {
+      notificar(
+        error instanceof Error ? error.message : 'Erro ao excluir produto.',
+        true,
+      );
+    } finally {
+      setAcaoEmAndamento(null);
+    }
   }
 
-  async function editarProduto(prod: Produto): Promise<void> {
+  function iniciarEdicaoProduto(prod: Produto): void {
     if (tipoUsuario !== 'admin') {
-      alert('Só o admin pode editar!');
+      notificar('Somente o administrador pode editar produtos.', true);
       return;
     }
-    const novoNome = prompt('Novo nome:', prod.nome);
-    if (novoNome === null) return;
-    const novoPreco = prompt('Novo preço:', String(prod.preco));
-    if (novoPreco === null) return;
-    const novaQtd = prompt('Nova quantidade:', String(prod.quantidade));
-    if (novaQtd === null) return;
-    const novaDescricao = prompt('Nova descrição:', prod.descricao || '');
-    await fetch(`${BASE}/produtos/${prod.id}?tipo=${tipoUsuario}`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        nome: novoNome,
-        preco: Number(novoPreco),
-        quantidade: Number(novaQtd),
-        descricao: novaDescricao || '',
-      }),
+    setEditandoProdutoId(prod.id);
+    setEdicaoProduto({
+      nome: prod.nome,
+      preco: String(prod.preco),
+      quantidade: String(prod.quantidade),
+      descricao: prod.descricao || '',
     });
-    void carregarProdutos();
+    setMensagem('');
+  }
+
+  async function salvarEdicaoProduto(produtoId: number): Promise<void> {
+    const preco = Number(edicaoProduto.preco);
+    const quantidade = Number(edicaoProduto.quantidade);
+    if (!edicaoProduto.nome.trim()) {
+      notificar('Informe o nome do produto.', true);
+      return;
+    }
+    if (!edicaoProduto.preco.trim() || !Number.isFinite(preco) || preco < 0) {
+      notificar('Informe um preço válido, igual ou maior que zero.', true);
+      return;
+    }
+    if (
+      !edicaoProduto.quantidade.trim() ||
+      !Number.isSafeInteger(quantidade) ||
+      quantidade < 0
+    ) {
+      notificar('Informe uma quantidade inteira igual ou maior que zero.', true);
+      return;
+    }
+    setAcaoEmAndamento(`editar-produto-${produtoId}`);
+    try {
+      const res = await fetch(
+        `${BASE}/produtos/${produtoId}?tipo=${tipoUsuario}`,
+        {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            nome: edicaoProduto.nome.trim(),
+            preco,
+            quantidade,
+            descricao: edicaoProduto.descricao.trim(),
+          }),
+        },
+      );
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.erro || 'Erro ao atualizar produto.');
+      setEditandoProdutoId(null);
+      notificar('Produto atualizado com sucesso.');
+      await carregarProdutos();
+    } catch (error) {
+      notificar(
+        error instanceof Error ? error.message : 'Erro ao atualizar produto.',
+        true,
+      );
+    } finally {
+      setAcaoEmAndamento(null);
+    }
   }
 
   useEffect(() => {
@@ -218,6 +343,11 @@ export default function VendasPage(props: VendasPageProps) {
             Aqui você vê quanto tem pra vender, se bateu a meta e o que está
             acabando!
           </p>
+          {mensagem && (
+            <FeedbackMessage tone={mensagemErro ? 'error' : 'success'}>
+              {mensagem}
+            </FeedbackMessage>
+          )}
           {(() => {
             const totalEstoque = produtos.reduce(
               (soma, p) => soma + Number(p.preco) * Number(p.quantidade),
@@ -368,9 +498,13 @@ export default function VendasPage(props: VendasPageProps) {
                         <label style={{ color: '#e5e7eb', fontSize: 13 }}>
                           Nova meta R${' '}
                           <input
+                            aria-label="Nova meta de vendas"
                             type="number"
+                            min="1"
+                            step="0.01"
                             value={novaMeta}
                             onChange={(e) => setNovaMeta(e.target.value)}
+                            disabled={acaoEmAndamento !== null}
                             placeholder={String(metaVendas)}
                             style={{
                               width: 100,
@@ -383,7 +517,9 @@ export default function VendasPage(props: VendasPageProps) {
                             }}
                           />
                         </label>
-                        <button
+                        <Botao
+                          type="button"
+                          disabled={acaoEmAndamento !== null}
                           onClick={() => void salvarMetaVendas()}
                           style={{
                             background: '#3b82f6',
@@ -394,8 +530,10 @@ export default function VendasPage(props: VendasPageProps) {
                             cursor: 'pointer',
                           }}
                         >
-                          Salvar meta
-                        </button>
+                          {acaoEmAndamento === 'salvar-meta'
+                            ? 'Salvando...'
+                            : 'Salvar meta'}
+                        </Botao>
                       </div>
                       <div
                         style={{
@@ -406,8 +544,10 @@ export default function VendasPage(props: VendasPageProps) {
                         }}
                       >
                         <select
+                          aria-label="Vendedor responsável"
                           value={vendaVendedorId}
                           onChange={(e) => setVendaVendedorId(e.target.value)}
+                          disabled={acaoEmAndamento !== null}
                           style={{
                             padding: 10,
                             borderRadius: 8,
@@ -431,8 +571,10 @@ export default function VendasPage(props: VendasPageProps) {
                             ))}
                         </select>
                         <select
+                          aria-label="Produto vendido"
                           value={vendaProdutoId}
                           onChange={(e) => setVendaProdutoId(e.target.value)}
+                          disabled={acaoEmAndamento !== null}
                           style={{
                             padding: 6,
                             borderRadius: 6,
@@ -449,10 +591,13 @@ export default function VendasPage(props: VendasPageProps) {
                           ))}
                         </select>
                         <input
+                          aria-label="Quantidade vendida"
                           type="number"
                           value={vendaQtd}
                           onChange={(e) => setVendaQtd(e.target.value)}
+                          disabled={acaoEmAndamento !== null}
                           min="1"
+                          step="1"
                           style={{
                             width: 60,
                             padding: 6,
@@ -462,7 +607,9 @@ export default function VendasPage(props: VendasPageProps) {
                             border: '1px solid #4b5563',
                           }}
                         />
-                        <button
+                        <Botao
+                          type="button"
+                          disabled={acaoEmAndamento !== null}
                           onClick={() => void registrarVenda()}
                           style={{
                             background: '#22c55e',
@@ -474,8 +621,10 @@ export default function VendasPage(props: VendasPageProps) {
                             fontWeight: 700,
                           }}
                         >
-                          Registrar venda
-                        </button>
+                          {acaoEmAndamento === 'registrar-venda'
+                            ? 'Registrando...'
+                            : 'Registrar venda'}
+                        </Botao>
                       </div>
                     </div>
                   )}
@@ -624,7 +773,11 @@ export default function VendasPage(props: VendasPageProps) {
               <h3 style={{ margin: '0 0 10px 0', textAlign: 'center' }}>
                 Cadastrar Produto Novo
               </h3>
-              <div
+              <form
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  void cadastrarProduto();
+                }}
                 style={{
                   display: 'flex',
                   gap: 8,
@@ -633,9 +786,12 @@ export default function VendasPage(props: VendasPageProps) {
                 }}
               >
                 <input
+                  aria-label="Nome do produto"
                   placeholder="Nome do produto"
+                  required
                   value={novoProdutoNome}
                   onChange={(e) => setNovoProdutoNome(e.target.value)}
+                  disabled={acaoEmAndamento !== null}
                   style={{
                     padding: 10,
                     borderRadius: 8,
@@ -646,9 +802,15 @@ export default function VendasPage(props: VendasPageProps) {
                   }}
                 />
                 <input
+                  aria-label="Preço do produto"
                   placeholder="Preço"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  required
                   value={novoProdutoPreco}
                   onChange={(e) => setNovoProdutoPreco(e.target.value)}
+                  disabled={acaoEmAndamento !== null}
                   style={{
                     width: 110,
                     padding: 10,
@@ -659,9 +821,15 @@ export default function VendasPage(props: VendasPageProps) {
                   }}
                 />
                 <input
+                  aria-label="Quantidade inicial do produto"
                   placeholder="Qtd"
+                  type="number"
+                  min="0"
+                  step="1"
+                  required
                   value={novoProdutoQtd}
                   onChange={(e) => setNovoProdutoQtd(e.target.value)}
+                  disabled={acaoEmAndamento !== null}
                   style={{
                     width: 70,
                     padding: 10,
@@ -672,9 +840,11 @@ export default function VendasPage(props: VendasPageProps) {
                   }}
                 />
                 <input
+                  aria-label="Descrição do produto"
                   placeholder="Descrição"
                   value={novoProdutoDescricao}
                   onChange={(e) => setNovoProdutoDescricao(e.target.value)}
+                  disabled={acaoEmAndamento !== null}
                   style={{
                     padding: 10,
                     borderRadius: 8,
@@ -685,9 +855,11 @@ export default function VendasPage(props: VendasPageProps) {
                   }}
                 />
                 <input
+                  aria-label="URL da imagem do produto"
                   placeholder="Link da foto do produto"
                   value={novoProdutoFoto}
                   onChange={(e) => setNovoProdutoFoto(e.target.value)}
+                  disabled={acaoEmAndamento !== null}
                   style={{
                     padding: 10,
                     borderRadius: 8,
@@ -697,8 +869,9 @@ export default function VendasPage(props: VendasPageProps) {
                     minWidth: 200,
                   }}
                 />
-                <button
-                  onClick={() => void cadastrarProduto()}
+                <Botao
+                  type="submit"
+                  disabled={acaoEmAndamento !== null}
                   style={{
                     background: '#3b82f6',
                     color: '#fff',
@@ -709,9 +882,11 @@ export default function VendasPage(props: VendasPageProps) {
                     cursor: 'pointer',
                   }}
                 >
-                  Cadastrar produto
-                </button>
-              </div>
+                  {acaoEmAndamento === 'cadastrar-produto'
+                    ? 'Salvando produto...'
+                    : 'Cadastrar produto'}
+                </Botao>
+              </form>
             </div>
           )}
           <h3>Controle de Produtos - Time de Vendas</h3>
@@ -719,6 +894,7 @@ export default function VendasPage(props: VendasPageProps) {
             <p style={{ color: '#9ca3af' }}>Nenhum produto ainda.</p>
           ) : (
             <table
+              aria-label="Produtos e estoque"
               style={{
                 width: '100%',
                 borderCollapse: 'collapse',
@@ -763,6 +939,7 @@ export default function VendasPage(props: VendasPageProps) {
               </thead>
               <tbody>
                 {produtos.map((p) => {
+                  const estaEditando = editandoProdutoId === p.id;
                   let status;
                   if (Number(p.quantidade) === 0)
                     status = (
@@ -812,52 +989,157 @@ export default function VendasPage(props: VendasPageProps) {
                         {p.id}
                       </td>
                       <td style={{ padding: 8, border: '1px solid #030303' }}>
-                        <b>{p.nome}</b>
+                        {estaEditando ? (
+                          <input
+                            aria-label={`Nome do produto ${p.nome}`}
+                            value={edicaoProduto.nome}
+                            disabled={acaoEmAndamento !== null}
+                            onChange={(event) =>
+                              setEdicaoProduto((atual) => ({
+                                ...atual,
+                                nome: event.target.value,
+                              }))
+                            }
+                          />
+                        ) : (
+                          <b>{p.nome}</b>
+                        )}
                       </td>
                       <td style={{ padding: 8, border: '1px solid #030303' }}>
-                        R$ {p.preco}
+                        {estaEditando ? (
+                          <input
+                            aria-label={`Preço de ${p.nome}`}
+                            type="number"
+                            min="0"
+                            step="0.01"
+                            value={edicaoProduto.preco}
+                            disabled={acaoEmAndamento !== null}
+                            onChange={(event) =>
+                              setEdicaoProduto((atual) => ({
+                                ...atual,
+                                preco: event.target.value,
+                              }))
+                            }
+                          />
+                        ) : (
+                          <>R$ {p.preco}</>
+                        )}
                       </td>
                       <td style={{ padding: 8, border: '1px solid #030303' }}>
-                        {p.quantidade}
+                        {estaEditando ? (
+                          <input
+                            aria-label={`Estoque de ${p.nome}`}
+                            type="number"
+                            min="0"
+                            step="1"
+                            value={edicaoProduto.quantidade}
+                            disabled={acaoEmAndamento !== null}
+                            onChange={(event) =>
+                              setEdicaoProduto((atual) => ({
+                                ...atual,
+                                quantidade: event.target.value,
+                              }))
+                            }
+                          />
+                        ) : (
+                          p.quantidade
+                        )}
                       </td>
                       <td style={{ padding: 8, border: '1px solid #030303' }}>
-                        {p.descricao}
+                        {estaEditando ? (
+                          <input
+                            aria-label={`Descrição de ${p.nome}`}
+                            value={edicaoProduto.descricao}
+                            disabled={acaoEmAndamento !== null}
+                            onChange={(event) =>
+                              setEdicaoProduto((atual) => ({
+                                ...atual,
+                                descricao: event.target.value,
+                              }))
+                            }
+                          />
+                        ) : (
+                          p.descricao
+                        )}
                       </td>
                       <td style={{ padding: 8, border: '1px solid #030303' }}>
-                        R$ {(Number(p.preco) * Number(p.quantidade)).toFixed(2)}
+                        R${' '}
+                        {(
+                          Number(estaEditando ? edicaoProduto.preco : p.preco) *
+                          Number(
+                            estaEditando
+                              ? edicaoProduto.quantidade
+                              : p.quantidade,
+                          )
+                        ).toFixed(2)}
                       </td>
                       <td style={{ padding: 8, border: '1px solid #030303' }}>
                         {status}
                       </td>
                       {temAcesso('admin') && (
                         <td style={{ padding: 8, border: '1px solid #030303' }}>
-                          <button
-                            onClick={() => void editarProduto(p)}
-                            style={{
-                              background: '#f59e0b',
-                              color: '#fff',
-                              border: 'none',
-                              padding: '6px 10px',
-                              borderRadius: 6,
-                              marginRight: 6,
-                              cursor: 'pointer',
-                            }}
-                          >
-                            Editar
-                          </button>
-                          <button
-                            onClick={() => void excluirProduto(p.id)}
-                            style={{
-                              background: '#ef4444',
-                              color: '#fff',
-                              border: 'none',
-                              padding: '6px 10px',
-                              borderRadius: 6,
-                              cursor: 'pointer',
-                            }}
-                          >
-                            Excluir
-                          </button>
+                          {estaEditando ? (
+                            <>
+                              <Botao
+                                type="button"
+                                disabled={acaoEmAndamento !== null}
+                                onClick={() =>
+                                  void salvarEdicaoProduto(p.id)
+                                }
+                              >
+                                {acaoEmAndamento === `editar-produto-${p.id}`
+                                  ? 'Salvando...'
+                                  : 'Salvar'}
+                              </Botao>
+                              <Botao
+                                type="button"
+                                disabled={acaoEmAndamento !== null}
+                                onClick={() => setEditandoProdutoId(null)}
+                                style={{ marginLeft: 6 }}
+                              >
+                                Cancelar
+                              </Botao>
+                            </>
+                          ) : (
+                            <>
+                              <Botao
+                                type="button"
+                                disabled={acaoEmAndamento !== null}
+                                onClick={() => iniciarEdicaoProduto(p)}
+                                style={{
+                                  background: '#f59e0b',
+                                  color: '#fff',
+                                  border: 'none',
+                                  padding: '6px 10px',
+                                  borderRadius: 6,
+                                  marginRight: 6,
+                                  cursor: 'pointer',
+                                }}
+                              >
+                                Editar
+                              </Botao>
+                              <Botao
+                                type="button"
+                                disabled={
+                                  acaoEmAndamento !== null ||
+                                  editandoProdutoId !== null
+                                }
+                                onClick={() => void excluirProduto(p.id)}
+                                style={{
+                                  background: '#ef4444',
+                                  color: '#fff',
+                                  border: 'none',
+                                  padding: '6px 10px',
+                                  borderRadius: 6,
+                                  cursor: 'pointer',
+                                }}
+                              >
+                                {acaoEmAndamento === `excluir-produto-${p.id}`
+                                  ? 'Excluindo...'
+                                  : 'Excluir'}
+                              </Botao>
+                            </>
+                          )}
                         </td>
                       )}
                     </tr>
