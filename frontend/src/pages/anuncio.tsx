@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { formatarTelefone } from '../utils';
 import FeedbackMessage from '../Componentes/FeedbackMessage';
+import Botao from '../Componentes/botao';
 
 type ProdutoAnuncio = {
   id: number;
@@ -168,7 +169,7 @@ export default function Anuncio({ produtos, onLeadSent }: AnuncioProps) {
             }}
           >
             ✅ Recebido, {nome}! Já já te chamamos! <br />
-            <button
+            <Botao
               onClick={() => {
                 setEnviado(false);
                 setNome('');
@@ -177,7 +178,7 @@ export default function Anuncio({ produtos, onLeadSent }: AnuncioProps) {
               style={{ marginTop: 8 }}
             >
               Enviar outro
-            </button>
+            </Botao>
           </div>
         ) : (
           <form
@@ -214,7 +215,7 @@ export default function Anuncio({ produtos, onLeadSent }: AnuncioProps) {
             {mensagem && (
               <FeedbackMessage tone="error">{mensagem}</FeedbackMessage>
             )}
-            <button
+            <Botao
               type="submit"
               disabled={enviando}
               style={{
@@ -228,7 +229,7 @@ export default function Anuncio({ produtos, onLeadSent }: AnuncioProps) {
               }}
             >
               {enviando ? 'Enviando...' : 'Enviar →'}
-            </button>
+            </Botao>
           </form>
         )}
       </div>

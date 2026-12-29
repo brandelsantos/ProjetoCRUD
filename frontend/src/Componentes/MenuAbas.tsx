@@ -1,3 +1,5 @@
+import Botao from './botao';
+
 type MenuItem = {
   aba: string;
   label: string;
@@ -90,8 +92,9 @@ export default function MenuAbas({
       {abas
         .filter((item) => item.visible)
         .map((item) => (
-          <button
+          <Botao
             key={item.aba}
+            type="button"
             onClick={() => onSelecionar(item.aba)}
             aria-current={aba === item.aba ? 'page' : undefined}
             style={{
@@ -104,9 +107,10 @@ export default function MenuAbas({
             }}
           >
             {item.label}
-          </button>
+          </Botao>
         ))}
-      <button
+      <Botao
+        type="button"
         onClick={onSair}
         style={{
           background: '#6b7280',
@@ -118,7 +122,7 @@ export default function MenuAbas({
         }}
       >
         Sair
-      </button>
+      </Botao>
     </nav>
   );
 }

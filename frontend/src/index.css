@@ -3,18 +3,6 @@
   background: transparent;
 }
 
-body {
-  margin: 0;
-  min-height: 100vh;
-  background-image: url('/goku.gif') !important;
-  background-size: cover !important;
-  background-position: center !important;
-  background-attachment: fixed !important;
-  background-repeat: no-repeat !important;
-  background-color: transparent !important;
-  
-}
-
 #root {
   background: transparent !important;
   border: none !important;

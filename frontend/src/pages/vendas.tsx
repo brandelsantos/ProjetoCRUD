@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import FeedbackMessage from '../Componentes/FeedbackMessage';
+import Botao from '../Componentes/botao';
 
 type Produto = {
   id: number;
@@ -516,7 +517,7 @@ export default function VendasPage(props: VendasPageProps) {
                             }}
                           />
                         </label>
-                        <button
+                        <Botao
                           type="button"
                           disabled={acaoEmAndamento !== null}
                           onClick={() => void salvarMetaVendas()}
@@ -532,7 +533,7 @@ export default function VendasPage(props: VendasPageProps) {
                           {acaoEmAndamento === 'salvar-meta'
                             ? 'Salvando...'
                             : 'Salvar meta'}
-                        </button>
+                        </Botao>
                       </div>
                       <div
                         style={{
@@ -606,7 +607,7 @@ export default function VendasPage(props: VendasPageProps) {
                             border: '1px solid #4b5563',
                           }}
                         />
-                        <button
+                        <Botao
                           type="button"
                           disabled={acaoEmAndamento !== null}
                           onClick={() => void registrarVenda()}
@@ -623,7 +624,7 @@ export default function VendasPage(props: VendasPageProps) {
                           {acaoEmAndamento === 'registrar-venda'
                             ? 'Registrando...'
                             : 'Registrar venda'}
-                        </button>
+                        </Botao>
                       </div>
                     </div>
                   )}
@@ -868,7 +869,7 @@ export default function VendasPage(props: VendasPageProps) {
                     minWidth: 200,
                   }}
                 />
-                <button
+                <Botao
                   type="submit"
                   disabled={acaoEmAndamento !== null}
                   style={{
@@ -884,7 +885,7 @@ export default function VendasPage(props: VendasPageProps) {
                   {acaoEmAndamento === 'cadastrar-produto'
                     ? 'Salvando produto...'
                     : 'Cadastrar produto'}
-                </button>
+                </Botao>
               </form>
             </div>
           )}
@@ -1079,7 +1080,7 @@ export default function VendasPage(props: VendasPageProps) {
                         <td style={{ padding: 8, border: '1px solid #030303' }}>
                           {estaEditando ? (
                             <>
-                              <button
+                              <Botao
                                 type="button"
                                 disabled={acaoEmAndamento !== null}
                                 onClick={() =>
@@ -1089,19 +1090,19 @@ export default function VendasPage(props: VendasPageProps) {
                                 {acaoEmAndamento === `editar-produto-${p.id}`
                                   ? 'Salvando...'
                                   : 'Salvar'}
-                              </button>
-                              <button
+                              </Botao>
+                              <Botao
                                 type="button"
                                 disabled={acaoEmAndamento !== null}
                                 onClick={() => setEditandoProdutoId(null)}
                                 style={{ marginLeft: 6 }}
                               >
                                 Cancelar
-                              </button>
+                              </Botao>
                             </>
                           ) : (
                             <>
-                              <button
+                              <Botao
                                 type="button"
                                 disabled={acaoEmAndamento !== null}
                                 onClick={() => iniciarEdicaoProduto(p)}
@@ -1116,8 +1117,8 @@ export default function VendasPage(props: VendasPageProps) {
                                 }}
                               >
                                 Editar
-                              </button>
-                              <button
+                              </Botao>
+                              <Botao
                                 type="button"
                                 disabled={
                                   acaoEmAndamento !== null ||
@@ -1136,7 +1137,7 @@ export default function VendasPage(props: VendasPageProps) {
                                 {acaoEmAndamento === `excluir-produto-${p.id}`
                                   ? 'Excluindo...'
                                   : 'Excluir'}
-                              </button>
+                              </Botao>
                             </>
                           )}
                         </td>

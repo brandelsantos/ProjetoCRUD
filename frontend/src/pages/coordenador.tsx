@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { formatarTelefone } from '../utils';
 import FeedbackMessage from '../Componentes/FeedbackMessage';
+import Botao from '../Componentes/botao';
 
 type Produto = {
   id: number;
@@ -468,7 +469,7 @@ export default function Coordenador({ produtos, tipoUsuario }: CoordenadorProps)
             disabled={salvandoFornecedor}
             style={{ width: 90 }}
           />
-          <button
+          <Botao
             type="submit"
             disabled={salvandoFornecedor}
             style={{
@@ -486,9 +487,9 @@ export default function Coordenador({ produtos, tipoUsuario }: CoordenadorProps)
               : editandoFornId !== null
                 ? 'Salvar alterações'
                 : 'Cadastrar fornecedor'}
-          </button>
+          </Botao>
           {editandoFornId !== null && (
-            <button
+            <Botao
               type="button"
               disabled={salvandoFornecedor}
               onClick={() => {
@@ -506,7 +507,7 @@ export default function Coordenador({ produtos, tipoUsuario }: CoordenadorProps)
               }}
             >
               Cancelar edição
-            </button>
+            </Botao>
           )}
         </div>
       </form>
@@ -537,7 +538,7 @@ export default function Coordenador({ produtos, tipoUsuario }: CoordenadorProps)
                 {f.telefone}
               </span>
               <span>
-                <button
+                <Botao
                   type="button"
                   onClick={() => comecarEditarFornecedor(f)}
                   disabled={salvandoFornecedor || excluindoFornecedorId !== null}
@@ -552,8 +553,8 @@ export default function Coordenador({ produtos, tipoUsuario }: CoordenadorProps)
                   }}
                 >
                   Editar
-                </button>
-                <button
+                </Botao>
+                <Botao
                   type="button"
                   onClick={() => excluirFornecedor(f.id, f.nome)}
                   disabled={
@@ -570,7 +571,7 @@ export default function Coordenador({ produtos, tipoUsuario }: CoordenadorProps)
                   }}
                 >
                   {excluindoFornecedorId === f.id ? 'Excluindo...' : 'Apagar'}
-                </button>
+                </Botao>
               </span>
             </li>
           ))}

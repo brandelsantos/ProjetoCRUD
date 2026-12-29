@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import FeedbackMessage from '../Componentes/FeedbackMessage';
+import Botao from '../Componentes/botao';
 
 type PedidoItem = {
   produto_nome: string;
@@ -169,7 +170,7 @@ export default function Fornecimentos({
             marginBottom: 20,
           }}
         >
-          <button
+          <Botao
             type="button"
             onClick={() => setFiltro('todos')}
             aria-pressed={filtro === 'todos'}
@@ -185,13 +186,13 @@ export default function Fornecimentos({
           >
             <span style={{ display: 'block', fontWeight: 700 }}>Todos os pedidos</span>
             <span>{pedidos.length}</span>
-          </button>
+          </Botao>
           {SITUACOES.map((situacao) => {
             const quantidade = pedidos.filter(
               (pedido) => pedido.status === situacao.valor,
             ).length;
             return (
-              <button
+              <Botao
                 key={situacao.valor}
                 type="button"
                 onClick={() => setFiltro(situacao.valor)}
@@ -213,7 +214,7 @@ export default function Fornecimentos({
                   {situacao.nome}
                 </span>
                 <span>{quantidade}</span>
-              </button>
+              </Botao>
             );
           })}
         </div>
@@ -232,7 +233,7 @@ export default function Fornecimentos({
               ? `Pedidos recebidos - ${pedidos.length}`
               : `${SITUACOES.find((situacao) => situacao.valor === filtro)?.nome} - ${pedidosFiltrados.length}`}
           </h3>
-          <button
+          <Botao
             type="button"
             onClick={() => void carregarPedidos()}
             disabled={carregando}
@@ -246,7 +247,7 @@ export default function Fornecimentos({
             }}
           >
             {carregando ? 'Atualizando...' : 'Atualizar'}
-          </button>
+          </Botao>
         </div>
 
         {erro && <FeedbackMessage tone="error">{erro}</FeedbackMessage>}
@@ -317,7 +318,7 @@ export default function Fornecimentos({
               style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 12 }}
             >
               {SITUACOES.map((situacao) => (
-                <button
+                <Botao
                   key={situacao.valor}
                   type="button"
                   onClick={() => void atualizarSituacao(pedido.id, situacao.valor)}
@@ -346,7 +347,7 @@ export default function Fornecimentos({
                   {pedidoAtualizando === pedido.id
                     ? 'Salvando...'
                     : situacao.nome}
-                </button>
+                </Botao>
               ))}
             </div>
           </article>

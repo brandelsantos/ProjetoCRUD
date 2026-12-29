@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import FeedbackMessage from '../Componentes/FeedbackMessage';
+import Botao from '../Componentes/botao';
 
 type Pessoa = {
   id: number;
@@ -84,7 +85,7 @@ function CardDashboard({
   aoClicar,
 }: CardDashboardProps) {
   return (
-    <button
+    <Botao
       onClick={aoClicar}
       style={{
         background: ativo ? cor : '#1f2028',
@@ -97,7 +98,7 @@ function CardDashboard({
       }}
     >
       {titulo}: {valor}
-    </button>
+    </Botao>
   );
 }
 
@@ -605,7 +606,7 @@ export default function Admin({ token }: AdminProps) {
             </div>
           ))
         )}
-        <button onClick={() => void carregarPedidos()}>Atualizar pedidos</button>
+        <Botao onClick={() => void carregarPedidos()}>Atualizar pedidos</Botao>
       </div>
 
       <div style={{ background: '#2e303a', padding: 16, borderRadius: 12, margin: '20px 0' }}>
@@ -615,7 +616,7 @@ export default function Admin({ token }: AdminProps) {
             <span><b>{s.produto_nome}</b> - {s.quantidade}x de {s.empresa}<br />R$ {Number(s.valor_total).toFixed(2)} - pedido por {s.solicitado_por}<br />{s.status}</span>
             {s.status === 'pendente' && (
               <span>
-                <button
+                <Botao
                   type="button"
                   disabled={acaoEmAndamento !== null}
                   onClick={() => void aprovarSolicitacao(s.id)}
@@ -623,20 +624,20 @@ export default function Admin({ token }: AdminProps) {
                   {acaoEmAndamento === `solicitacao-${s.id}`
                     ? 'Atualizando...'
                     : 'Aprovar'}
-                </button>
-                <button
+                </Botao>
+                <Botao
                   type="button"
                   disabled={acaoEmAndamento !== null}
                   onClick={() => void rejeitarSolicitacao(s.id)}
                   style={{ marginLeft: 6 }}
                 >
                   Rejeitar
-                </button>
+                </Botao>
               </span>
             )}
           </div>
         ))}
-        <button onClick={() => void carregarSolicitacoes()}>Atualizar solicitacoes</button>
+        <Botao onClick={() => void carregarSolicitacoes()}>Atualizar solicitacoes</Botao>
       </div>
 
       <div style={{ background: '#2e303a', padding: 16, borderRadius: 12, marginBottom: 20 }}>
@@ -644,7 +645,7 @@ export default function Admin({ token }: AdminProps) {
         {leads.map((lead) => (
           <div key={lead.id} style={{ display: 'flex', justifyContent: 'space-between', background: '#1f2028', padding: 10, borderRadius: 10, marginBottom: 8 }}>
             <span><b>{lead.nome}</b> - {lead.whatsapp}<br />{lead.precisa}</span>
-            <button
+            <Botao
               type="button"
               disabled={acaoEmAndamento !== null}
               onClick={() => void apagarLead(lead)}
@@ -652,10 +653,10 @@ export default function Admin({ token }: AdminProps) {
               {acaoEmAndamento === `lead-${lead.id}`
                 ? 'Atualizando...'
                 : 'Já atendi'}
-            </button>
+            </Botao>
           </div>
         ))}
-        <button onClick={() => void carregarLeads()}>Atualizar leads</button>
+        <Botao onClick={() => void carregarLeads()}>Atualizar leads</Botao>
       </div>
 
       <div style={{ background: '#2e303a', padding: 16, borderRadius: 12, marginBottom: 20 }}>
@@ -665,7 +666,7 @@ export default function Admin({ token }: AdminProps) {
             <b>{acesso.quem_viu_nome}</b> viu <b>{acesso.perfil_nome}</b>
           </div>
         ))}
-        <button onClick={() => void carregarAcessos()}>Atualizar acessos</button>
+        <Botao onClick={() => void carregarAcessos()}>Atualizar acessos</Botao>
       </div>
 
       {mensagem && (
@@ -686,7 +687,7 @@ export default function Admin({ token }: AdminProps) {
         <br /><br />
         <input aria-label="Usuário" placeholder="Usuario" autoComplete="username" maxLength={50} required value={usuario} onChange={(e) => setUsuario(e.target.value)} disabled={acaoEmAndamento !== null} />
         <input aria-label={editandoId ? 'Nova senha (em branco mantém a atual)' : 'Senha'} placeholder={editandoId ? 'Nova senha (em branco mantém a atual)' : 'Senha'} autoComplete="new-password" type={mostrarSenha ? 'text' : 'password'} minLength={4} maxLength={100} required={!editandoId} value={senha} onChange={(e) => setSenha(e.target.value)} disabled={acaoEmAndamento !== null} style={{ marginLeft: 8 }} />
-        <button type="button" onClick={() => setMostrarSenha((valor) => !valor)} disabled={acaoEmAndamento !== null} style={{ marginLeft: 8 }}>{mostrarSenha ? 'Ocultar' : 'Mostrar'}</button>
+        <Botao type="button" onClick={() => setMostrarSenha((valor) => !valor)} disabled={acaoEmAndamento !== null} style={{ marginLeft: 8 }}>{mostrarSenha ? 'Ocultar' : 'Mostrar'}</Botao>
         <br /><br />
         <div style={{ display: 'inline-block', textAlign: 'left', background: '#1f2028', padding: 12, borderRadius: 10 }}>
           {TODOS_SETORES.map((setor) => (
@@ -701,7 +702,7 @@ export default function Admin({ token }: AdminProps) {
           ))}
         </div>
         <br /><br />
-        <button
+        <Botao
           type="submit"
           disabled={acaoEmAndamento !== null}
         >
@@ -710,16 +711,16 @@ export default function Admin({ token }: AdminProps) {
             : editandoId
               ? 'Salvar edição'
               : 'Cadastrar'}
-        </button>
+        </Botao>
         {editandoId && (
-          <button
+          <Botao
             type="button"
             onClick={limparFormulario}
             disabled={acaoEmAndamento !== null}
             style={{ marginLeft: 8 }}
           >
             Cancelar
-          </button>
+          </Botao>
         )}
       </form>
 
@@ -743,7 +744,7 @@ export default function Admin({ token }: AdminProps) {
             <input aria-label="Instagram" placeholder="Instagram" value={instagram} onChange={(e) => setInstagram(e.target.value)} /><br />
             <input aria-label="WhatsApp" placeholder="WhatsApp" inputMode="tel" value={whatsapp} onChange={(e) => setWhatsapp(formatarTelefone(e.target.value))} /><br />
             <textarea aria-label="Biografia" placeholder="Bio" value={bio} onChange={(e) => setBio(e.target.value)} /><br />
-            <button
+            <Botao
               type="button"
               disabled={acaoEmAndamento !== null}
               onClick={() => void salvarPerfil()}
@@ -751,7 +752,7 @@ export default function Admin({ token }: AdminProps) {
               {acaoEmAndamento === 'salvar-perfil'
                 ? 'Salvando...'
                 : 'Salvar perfil'}
-            </button>
+            </Botao>
           </div>
         )}
       </div>
@@ -769,8 +770,8 @@ export default function Admin({ token }: AdminProps) {
             <li key={pessoa.id} style={{ background: '#1f2028', padding: 12, borderRadius: 10, marginBottom: 8, listStyle: 'none', display: 'flex', justifyContent: 'space-between' }}>
               <span>{pessoa.nome} - {pessoa.email} - {(pessoa.setores || [pessoa.setor]).filter(Boolean).join(', ')}</span>
               <span>
-                <button onClick={() => comecarEdicao(pessoa)}>Editar</button>
-                <button
+                <Botao onClick={() => comecarEdicao(pessoa)}>Editar</Botao>
+                <Botao
                   type="button"
                   disabled={acaoEmAndamento !== null}
                   onClick={() => void deletarPessoa(pessoa)}
@@ -779,7 +780,7 @@ export default function Admin({ token }: AdminProps) {
                   {acaoEmAndamento === `excluir-pessoa-${pessoa.id}`
                     ? 'Excluindo...'
                     : 'Deletar'}
-                </button>
+                </Botao>
               </span>
             </li>
           ))}
@@ -791,12 +792,12 @@ export default function Admin({ token }: AdminProps) {
         </FeedbackMessage>
       )}
       <div style={{ textAlign: 'center' }}>
-        <button onClick={() => setPagina((valor) => Math.max(1, valor - 1))} disabled={pagina === 1}>Anterior</button>
+        <Botao onClick={() => setPagina((valor) => Math.max(1, valor - 1))} disabled={pagina === 1}>Anterior</Botao>
         <span> Pagina {pagina} de {totalPaginas} </span>
-        <button onClick={() => setPagina((valor) => Math.min(totalPaginas, valor + 1))} disabled={pagina === totalPaginas}>Proxima</button>
+        <Botao onClick={() => setPagina((valor) => Math.min(totalPaginas, valor + 1))} disabled={pagina === totalPaginas}>Proxima</Botao>
       </div>
       <div style={{ textAlign: 'center', marginTop: 12 }}>
-        <button
+        <Botao
           type="button"
           disabled={acaoEmAndamento !== null || pessoas.length === 0}
           onClick={() => void limparTudo()}
@@ -805,7 +806,7 @@ export default function Admin({ token }: AdminProps) {
           {acaoEmAndamento === 'limpar-pessoas'
             ? 'Excluindo pessoas...'
             : 'Limpar tudo'}
-        </button>
+        </Botao>
       </div>
     </div>
   );

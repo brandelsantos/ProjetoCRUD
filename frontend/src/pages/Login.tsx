@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import FeedbackMessage from '../Componentes/FeedbackMessage';
+import Botao from '../Componentes/botao';
 
 type LoginResponse = {
   id?: number;
@@ -173,19 +174,19 @@ export default function Login({ onLogin }: LoginProps) {
                 {mensagemCadastro}
               </FeedbackMessage>
             )}
-            <button className="login-submit" type="submit" disabled={carregandoCadastro}>
+            <Botao className="login-submit" type="submit" disabled={carregandoCadastro}>
               {carregandoCadastro ? 'Cadastrando...' : 'Cadastrar'}
-            </button>
+            </Botao>
             <p className="login-register-prompt">
               Já tem conta?{' '}
-              <button
+              <Botao
                 className="login-link"
                 type="button"
                 onClick={alternarModoCadastro}
                 disabled={carregandoCadastro}
               >
                 Entrar
-              </button>
+              </Botao>
             </p>
           </form>
         ) : (
@@ -223,13 +224,13 @@ export default function Login({ onLogin }: LoginProps) {
             {mensagemLogin && (
               <FeedbackMessage tone="error">{mensagemLogin}</FeedbackMessage>
             )}
-            <button
+            <Botao
               className="login-submit"
               type="submit"
               disabled={carregandoLogin}
             >
               {carregandoLogin ? 'Entrando...' : 'Entrar'}
-            </button>
+            </Botao>
             {mensagemCadastro && (
               <FeedbackMessage tone={cadastroConcluido ? 'success' : 'error'}>
                 {mensagemCadastro}
@@ -237,14 +238,14 @@ export default function Login({ onLogin }: LoginProps) {
             )}
             <p className="login-register-prompt">
               Ainda não tem conta?{' '}
-              <button
+              <Botao
                 className="login-link"
                 type="button"
                 onClick={alternarModoCadastro}
                 disabled={carregandoLogin}
               >
                 Cadastrar
-              </button>
+              </Botao>
             </p>
           </form>
         )}

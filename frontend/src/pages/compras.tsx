@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import FeedbackMessage from '../Componentes/FeedbackMessage';
+import Botao from '../Componentes/botao';
 
 const LazyAnuncio = lazy(() => import('./anuncio'));
 
@@ -221,24 +222,24 @@ export default function Compras({
         Manaus / AM - só empresas daqui
       </p>
       <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-        <button
+        <Botao
           type="button"
           onClick={() => void carregarCompras()}
           disabled={carregandoCompras}
         >
           {carregandoCompras ? 'Atualizando...' : 'Atualizar opções'}
-        </button>
+        </Botao>
       </div>
       {erroCompras && (
         <FeedbackMessage tone="error">
           {erroCompras}{' '}
-          <button
+          <Botao
             type="button"
             onClick={() => void carregarCompras()}
             disabled={carregandoCompras}
           >
             Tentar novamente
-          </button>
+          </Botao>
         </FeedbackMessage>
       )}
       {mensagemSolicitacao && (
@@ -363,7 +364,7 @@ export default function Compras({
                     <p style={{ fontSize: 12, color: '#9ca3af', margin: '0 0 8px 0' }}>
                       {fornecedor.quantidade_minima} unid. x R$ {Number(fornecedor.preco_atacado).toFixed(2)}
                     </p>
-                    <button
+                    <Botao
                       type="button"
                       onClick={() => solicitarCompra(fornecedor)}
                       disabled={enviandoSolicitacao}
@@ -383,7 +384,7 @@ export default function Compras({
                         : pedidoEnviado === chave
                         ? 'Pedido enviado ✓'
                         : 'Solicitar compra'}
-                    </button>
+                    </Botao>
                     {formularioAberto && (
                       <form
                         onSubmit={(event) => {
@@ -411,14 +412,14 @@ export default function Compras({
                           }
                           disabled={enviandoSolicitacao}
                         />
-                        <button
+                        <Botao
                           type="submit"
                           disabled={enviandoSolicitacao}
                         >
                           {enviandoSolicitacao
                             ? 'Enviando solicitação...'
                             : 'Enviar solicitação'}
-                        </button>
+                        </Botao>
                       </form>
                     )}
                   </div>

@@ -1,5 +1,6 @@
 import { useState, type Dispatch, type SetStateAction } from 'react';
 import FeedbackMessage from '../Componentes/FeedbackMessage';
+import Botao from '../Componentes/botao';
 
 type Produto = Readonly<{
   id: number;
@@ -211,12 +212,12 @@ function ClienteLoja({
               <FeedbackMessage tone="error">
                 {erroProdutos || 'Não foi possível carregar os produtos.'}
               </FeedbackMessage>
-              <button
+              <Botao
                 type="button"
                 onClick={() => void carregarProdutos()}
               >
                 Tentar novamente
-              </button>
+              </Botao>
             </div>
           ) : disponiveis.length === 0 ? (
             <p style={{ color: '#9ca3af' }}>
@@ -270,7 +271,7 @@ function ClienteLoja({
                       )}{' '}
                       disponível(is)
                     </p>
-                    <button
+                    <Botao
                       type="button"
                       onClick={() => adicionar(produto)}
                       disabled={semEstoque}
@@ -288,7 +289,7 @@ function ClienteLoja({
                       {semEstoque
                         ? 'Estoque no carrinho'
                         : 'Adicionar ao carrinho'}
-                    </button>
+                    </Botao>
                   </article>
                 );
               })}
@@ -349,16 +350,16 @@ function ClienteLoja({
                       flexShrink: 0,
                     }}
                   >
-                    <button
+                    <Botao
                       type="button"
                       aria-label={`Remover uma unidade de ${produto.nome}`}
                       onClick={() => alterarQuantidade(produto, -1)}
                       disabled={enviandoPedido}
                     >
                       −
-                    </button>
+                    </Botao>
                     <span>{carrinho[produto.id]}</span>
-                    <button
+                    <Botao
                       type="button"
                       aria-label={`Adicionar uma unidade de ${produto.nome}`}
                       onClick={() => alterarQuantidade(produto, 1)}
@@ -368,8 +369,8 @@ function ClienteLoja({
                       }
                     >
                       +
-                    </button>
-                    <button
+                    </Botao>
+                    <Botao
                       type="button"
                       aria-label={`Remover ${produto.nome} do carrinho`}
                       disabled={enviandoPedido}
@@ -382,7 +383,7 @@ function ClienteLoja({
                       }
                     >
                       Remover
-                    </button>
+                    </Botao>
                   </div>
                 </div>
               ))}
@@ -394,7 +395,7 @@ function ClienteLoja({
                 Total: {moeda.format(valorTotal)}
               </p>
               {ehCliente && idPessoaLogada ? (
-                <button
+                <Botao
                   type="button"
                   onClick={() => void finalizarPedido()}
                   disabled={enviandoPedido || statusProdutos !== 'success'}
@@ -411,7 +412,7 @@ function ClienteLoja({
                   }}
                 >
                   {enviandoPedido ? 'Confirmando...' : 'Finalizar pedido'}
-                </button>
+                </Botao>
               ) : (
                 <p style={{ color: '#9ca3af', fontSize: 13 }}>
                   Para finalizar, entre com uma conta do setor Cliente.
@@ -422,7 +423,7 @@ function ClienteLoja({
                   {mensagemPedido}
                 </FeedbackMessage>
               )}
-              <button
+              <Botao
                 type="button"
                 onClick={() => setCarrinho({})}
                 disabled={enviandoPedido}
@@ -437,7 +438,7 @@ function ClienteLoja({
                 }}
               >
                 Limpar carrinho
-              </button>
+              </Botao>
             </>
           )}
         </aside>

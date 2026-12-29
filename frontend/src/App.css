@@ -73,7 +73,7 @@ input::placeholder {
   color: var(--text-muted) !important;
 }
 
-button {
+button:not(.botao) {
   background: var(--accent);
   color: var(--text-primary) !important;
   border: none !important;
@@ -100,6 +100,37 @@ button:disabled {
   cursor: not-allowed !important;
   filter: none;
   opacity: 0.6;
+}
+
+.botao {
+  background: var(--success);
+  color: #fff;
+  border: none;
+  padding: 10px 16px;
+  border-radius: var(--radius-control);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.botao--secundario {
+  background: #4b5563;
+}
+
+.botao--perigo {
+  background: var(--danger);
+}
+
+.botao--fantasma {
+  background: transparent;
+  border: 1px solid var(--border-subtle);
+}
+
+.botao--carregando {
+  background: #6b7280;
+}
+
+.botao--largura-total {
+  width: 100%;
 }
 
 input:disabled,
