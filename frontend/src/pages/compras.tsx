@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import FeedbackMessage from '../Componentes/FeedbackMessage';
 import Botao from '../Componentes/botao';
+import { apiFetch } from '../services/api';
 
 const LazyAnuncio = lazy(() => import('./anuncio'));
 
@@ -34,8 +35,6 @@ type ComprasProps = Readonly<{
   }>;
   carregarProdutos: () => Promise<void>;
 }>;
-
-const BASE = import.meta.env.VITE_API_URL || 'http://localhost:3001';
 
 function agruparFornecedoresPorEmpresa(fornecedores: FornecedorCompras[]) {
   return fornecedores.reduce<Record<string, FornecedorCompras[]>>(
@@ -80,7 +79,7 @@ export default function Compras({
     setCarregandoCompras(true);
     setErroCompras('');
     try {
-      const rResumo = await fetch(`${BASE}/compras/resumo?tipo=${tipoUsuario}`);
+      const rResumo = await apiFetch(`/compras/resumo?tipo=${tipoUsuario}`);
       const resumoCompras = await rResumo.json();
       if (!rResumo.ok)
         throw new Error(resumoCompras.erro || 'Não foi possível carregar o resumo.');
@@ -88,7 +87,7 @@ export default function Compras({
         faturamento_total: Number(resumoCompras.faturamento_total || 0),
         valor_investimento: Number(resumoCompras.valor_investimento || 0),
       });
-      const res = await fetch(`${BASE}/compras/produtos?tipo=${tipoUsuario}`);
+      const res = await apiFetch(`/compras/produtos?tipo=${tipoUsuario}`);
       const produtosCompras = await res.json();
       if (!res.ok)
         throw new Error(produtosCompras.erro || 'Não foi possível carregar os produtos.');
@@ -100,8 +99,8 @@ export default function Compras({
       setPrecoVendaPorProduto(mapa);
       const listasFornecedores = await Promise.all(
         produtosCompras.map(async (produto) => {
-          const r = await fetch(
-            `${BASE}/produtos/${produto.id}/fornecedores?tipo=${tipoUsuario}&cidade=Manaus&estado=AM`,
+          const r = await apiFetch(
+            `/produtos/${produto.id}/fornecedores?tipo=${tipoUsuario}&cidade=Manaus&estado=AM`,
           );
           const lista = await r.json();
           if (!r.ok)
@@ -166,7 +165,7 @@ export default function Compras({
     setMensagemSolicitacao('');
     setErroSolicitacao(false);
     try {
-      const res = await fetch(`${BASE}/compras/solicitar`, {
+      const res = await apiFetch('/compras/solicitar', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -217,11 +216,11 @@ export default function Compras({
 
   return (
     <div>
-      <h2 style={{ textAlign: 'center' }}>Compras - Atacado</h2>
-      <p style={{ textAlign: 'center', color: '#9ca3af' }}>
+      <h2 className="text-center">Compras - Atacado</h2>
+      <p className="text-center text-[#9ca3af]">
         Manaus / AM - só empresas daqui
       </p>
-      <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+      <div className="flex justify-end">
         <Botao
           tipo="primario"
           type="button"
@@ -253,52 +252,36 @@ export default function Compras({
           Carregando opções de compra...
         </p>
       )}
-      <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginBottom: 16 }}>
+      <div className="flex gap-[12px] flex-wrap mb-[16px]">
         <div
-          style={{
-            background: '#1f2028',
-            padding: 16,
-            borderRadius: 12,
-            flex: 1,
-            minWidth: 220,
-            textAlign: 'center',
-            border: '1px solid #22c55e',
-          }}
+          className="bg-[#1f2028] p-[16px] rounded-[12px] flex-1 min-w-[220px] text-center [border:1px_solid_#22c55e]"
         >
-          <div style={{ fontSize: 26 }}>💰</div>
-          <div style={{ fontSize: 22, fontWeight: 800 }}>
+          <div className="text-[26px]">💰</div>
+          <div className="text-[22px] font-extrabold">
             R$ {resumo.valor_investimento.toFixed(2)}
           </div>
-          <div style={{ fontSize: 14, fontWeight: 700 }}>Valor para investimento</div>
-          <div style={{ fontSize: 12, color: '#9ca3af' }}>
+          <div className="text-[14px] font-bold">Valor para investimento</div>
+          <div className="text-[12px] text-[#9ca3af]">
             Lucro em cima de cada venda feita em Vendas
             <br />
             (Venda - Atacado) x Qtd vendida
           </div>
         </div>
         <div
-          style={{
-            background: '#1f2028',
-            padding: 16,
-            borderRadius: 12,
-            flex: 1,
-            minWidth: 220,
-            textAlign: 'center',
-            border: '1px solid #3b82f6',
-          }}
+          className="bg-[#1f2028] p-[16px] rounded-[12px] flex-1 min-w-[220px] text-center [border:1px_solid_#3b82f6]"
         >
-          <div style={{ fontSize: 26 }}>📈</div>
-          <div style={{ fontSize: 22, fontWeight: 800 }}>
+          <div className="text-[26px]">📈</div>
+          <div className="text-[22px] font-extrabold">
             R$ {resumo.faturamento_total.toFixed(2)}
           </div>
-          <div style={{ fontSize: 14, fontWeight: 700 }}>Faturamento total (lucro)</div>
-          <div style={{ fontSize: 12, color: '#9ca3af' }}>
+          <div className="text-[14px] font-bold">Faturamento total (lucro)</div>
+          <div className="text-[12px] text-[#9ca3af]">
             Só a margem: (Venda - Atacado) x Qtd vendida
           </div>
         </div>
       </div>
       {!carregandoCompras && !erroCompras && Object.keys(empresas).length === 0 ? (
-        <p style={{ textAlign: 'center', color: '#9ca3af' }}>
+        <p className="text-center text-[#9ca3af]">
           Nenhuma empresa em Manaus/AM ainda.
         </p>
       ) : Object.keys(empresas).length > 0 ? (
@@ -306,16 +289,11 @@ export default function Compras({
           {Object.entries(empresas).map(([empresa, itens]) => (
             <div
               key={empresa}
-              style={{
-                background: '#1f2028',
-                padding: 16,
-                borderRadius: 12,
-                border: '1px solid #8b5cf6',
-              }}
-              className="compras-fornecedor-card"
+              
+              className="compras-fornecedor-card bg-[#1f2028] p-[16px] rounded-[12px] [border:1px_solid_#8b5cf6]"
             >
-              <h3 style={{ marginTop: 0 }}>{empresa}</h3>
-              <p style={{ color: '#c4b5fd', fontSize: 13 }}>
+              <h3 className="mt-[0px]">{empresa}</h3>
+              <p className="text-[#c4b5fd] text-[13px]">
                 {itens[0].bairro} - {itens[0].cidade}/{itens[0].estado} - {itens[0].telefone}
               </p>
               {itens.map((fornecedor) => {
@@ -327,42 +305,31 @@ export default function Compras({
                 return (
                   <div
                     key={`${fornecedor.fornecedor_id}-${fornecedor.produto_id}`}
-                    style={{
-                      background: '#2e303a',
-                      padding: 12,
-                      borderRadius: 10,
-                      marginBottom: 10,
-                    }}
+                    className="bg-[#2e303a] p-[12px] rounded-[10px] mb-[10px]"
                   >
                     {produto?.imagem_url ? (
                       <img
                         src={produto.imagem_url}
                         alt={fornecedor.produto_nome}
-                        style={{
-                          width: '100%',
-                          height: 120,
-                          objectFit: 'cover',
-                          borderRadius: 8,
-                          marginBottom: 6,
-                        }}
+                        className="w-full h-[120px] object-cover rounded-[8px] mb-[6px]"
                       />
                     ) : null}
                     <b>{fornecedor.produto_nome}</b>
-                    <p style={{ margin: '6px 0', fontSize: 13 }}>
+                    <p className="m-[6px_0] text-[13px]">
                       Venda: <b>R$ {precoVenda.toFixed(2)}</b> | Atacado:{' '}
                       <b>R$ {Number(fornecedor.preco_atacado).toFixed(2)}</b>
                       <br />
-                      <span style={{ color: '#22c55e', fontWeight: 700 }}>
+                      <span className="text-[#22c55e] font-bold">
                         Você economiza R$ {economia.toFixed(2)} por unidade
                       </span>
                       <br />
                       Mínimo: <b>{fornecedor.quantidade_minima} unid.</b> | Prazo:{' '}
                       {fornecedor.prazo_entrega_dias} dias
                     </p>
-                    <p style={{ fontSize: 16, fontWeight: 800, color: '#22c55e', margin: '6px 0 2px 0' }}>
+                    <p className="text-[16px] font-extrabold text-[#22c55e] m-[6px_0_2px_0]">
                       Total do lote mínimo: R$ {Number(fornecedor.valor_total).toFixed(2)}
                     </p>
-                    <p style={{ fontSize: 12, color: '#9ca3af', margin: '0 0 8px 0' }}>
+                    <p className="text-[12px] text-[#9ca3af] m-[0_0_8px_0]">
                       {fornecedor.quantidade_minima} unid. x R$ {Number(fornecedor.preco_atacado).toFixed(2)}
                     </p>
                     <Botao
@@ -383,11 +350,7 @@ export default function Compras({
                           event.preventDefault();
                           void enviarSolicitacao(fornecedor);
                         }}
-                        style={{
-                          display: 'grid',
-                          gap: 8,
-                          marginTop: 10,
-                        }}
+                        className="grid gap-[8px] mt-[10px]"
                       >
                         <label htmlFor={`quantidade-compra-${chave}`}>
                           Quantidade (mínimo {fornecedor.quantidade_minima})

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import FeedbackMessage from '../Componentes/FeedbackMessage';
+import { apiFetch } from '../services/api';
 
 type PerfilData = Readonly<{
   foto?: string | null;
@@ -63,9 +64,7 @@ export default function PerfilPage({
       setCarregando(true);
       setErro('');
       try {
-        const res = await fetch(
-          `${import.meta.env.VITE_API_URL || 'http://localhost:3001'}/perfil/${idPessoaLogada}`,
-        );
+        const res = await apiFetch(`/perfil/${idPessoaLogada}`);
         const data = await res.json();
         if (!res.ok)
           throw new Error(data.erro || 'Não foi possível carregar o perfil.');
@@ -101,8 +100,8 @@ export default function PerfilPage({
 
   return (
     <div>
-      <h2 style={{ textAlign: 'center' }}>Perfil {setor}</h2>
-      <p style={{ textAlign: 'center', color: '#9ca3af', fontSize: 13 }}>
+      <h2 className="text-center">Perfil {setor}</h2>
+      <p className="text-center text-[#9ca3af] text-[13px]">
         Aqui você só vê. Quem edita é só o admin.
       </p>
       {carregando && (
@@ -115,37 +114,20 @@ export default function PerfilPage({
         </FeedbackMessage>
       )}
       <div
-        style={{
-          display: 'flex',
-          gap: 16,
-          flexWrap: 'wrap',
-          justifyContent: 'center',
-        }}
+        className="flex gap-[16px] flex-wrap justify-center"
       >
         <div
-          style={{
-            background: '#1f2028',
-            padding: 24,
-            borderRadius: 12,
-            width: 320,
-            textAlign: 'center',
-          }}
+          className="bg-[#1f2028] p-[24px] rounded-[12px] w-[320px] text-center"
         >
           {fotoPerfil && (
             <img
               src={fotoPerfil}
               alt="Foto"
-              style={{
-                width: 120,
-                height: 120,
-                borderRadius: '50%',
-                objectFit: 'cover',
-                border: `3px solid ${corSetor}`,
-              }}
+              className="w-[120px] h-[120px] rounded-[50%] object-cover" style={{ border: `3px solid ${corSetor}` }}
             />
           )}
           <h3>{nomeLogado}</h3>
-          <p style={{ color: corSetor, fontWeight: 700 }}>
+          <p className="font-bold" style={{ color: corSetor }}>
             {cargoPerfil || setor}
           </p>
           {bioPerfil && <p>{bioPerfil}</p>}
@@ -153,13 +135,7 @@ export default function PerfilPage({
           {whatsPerfil && <p>{whatsPerfil}</p>}
         </div>
         <div
-          style={{
-            background: '#2e303a',
-            padding: 20,
-            borderRadius: 12,
-            flex: 1,
-            minWidth: 280,
-          }}
+          className="bg-[#2e303a] p-[20px] rounded-[12px] flex-1 min-w-[280px]"
         >
           <h3>Minhas informações - {setor}</h3>
           <p>

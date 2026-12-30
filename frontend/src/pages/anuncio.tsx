@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { formatarTelefone } from '../utils';
 import FeedbackMessage from '../Componentes/FeedbackMessage';
 import Botao from '../Componentes/botao';
+import { apiFetch } from '../services/api';
 
 type ProdutoAnuncio = {
   id: number;
@@ -15,8 +16,6 @@ type AnuncioProps = Readonly<{
   produtos: ProdutoAnuncio[];
   onLeadSent?: () => void;
 }>;
-
-const BASE = import.meta.env.VITE_API_URL || 'http://localhost:3001';
 
 export default function Anuncio({ produtos, onLeadSent }: AnuncioProps) {
   const [nome, setNome] = useState('');
@@ -38,7 +37,7 @@ export default function Anuncio({ produtos, onLeadSent }: AnuncioProps) {
     setEnviando(true);
     setMensagem('');
     try {
-      const res = await fetch(`${BASE}/leads`, {
+      const res = await apiFetch('/leads', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -67,59 +66,36 @@ export default function Anuncio({ produtos, onLeadSent }: AnuncioProps) {
 
   return (
     <div>
-      <h2 style={{ textAlign: 'center' }}>Nossos produtos</h2>
-      <p style={{ textAlign: 'center', color: '#9ca3af' }}>
+      <h2 className="text-center">Nossos produtos</h2>
+      <p className="text-center text-[#9ca3af]">
         Escolhe um produto e fala com a gente!
       </p>
       {produtos.length === 0 ? (
-        <p style={{ textAlign: 'center', color: '#9ca3af' }}>
+        <p className="text-center text-[#9ca3af]">
           Nenhum produto ainda.
         </p>
       ) : (
         <div
-          style={{
-            display: 'flex',
-            gap: 12,
-            flexWrap: 'wrap',
-            justifyContent: 'center',
-            alignItems: 'flex-start',
-          }}
+          className="flex gap-[12px] flex-wrap justify-center items-start"
         >
           {produtos.map((produto) => (
             <div
               key={produto.id}
-              style={{
-                background: '#2e303a',
-                padding: 16,
-                borderRadius: 12,
-                width: 220,
-                height: 'auto',
-                alignSelf: 'flex-start',
-              }}
+              className="bg-[#2e303a] p-[16px] rounded-[12px] w-[220px] h-[auto] self-start"
             >
               {produto.imagem_url && (
                 <img
                   src={produto.imagem_url}
                   alt={produto.nome}
-                  style={{
-                    width: '100%',
-                    height: 140,
-                    objectFit: 'cover',
-                    borderRadius: 8,
-                  }}
+                  className="w-full h-[140px] object-cover rounded-[8px]"
                 />
               )}
-              <h3 style={{ margin: '10px 0 4px 0' }}>{produto.nome}</h3>
-              <p style={{ margin: '4px 0', fontWeight: 800, fontSize: 16 }}>
+              <h3 className="m-[10px_0_4px_0]">{produto.nome}</h3>
+              <p className="m-[4px_0] font-extrabold text-[16px]">
                 R$ {produto.preco}
               </p>
               <p
-                style={{
-                  fontSize: 13,
-                  color: '#9ca3af',
-                  wordBreak: 'break-word',
-                  whiteSpace: 'normal',
-                }}
+                className="text-[13px] text-[#9ca3af] [word-break:break-word] whitespace-normal"
               >
                 {produto.descricao || ''}
               </p>
@@ -127,17 +103,7 @@ export default function Anuncio({ produtos, onLeadSent }: AnuncioProps) {
                 href={`https://wa.me/5592984883080?text=Quero%20${encodeURIComponent(produto.nome)}`}
                 target="_blank"
                 rel="noreferrer"
-                style={{
-                  display: 'block',
-                  textAlign: 'center',
-                  background: '#ec4899',
-                  color: '#fff',
-                  textDecoration: 'none',
-                  padding: '10px 16px',
-                  borderRadius: 8,
-                  fontWeight: 700,
-                  marginTop: 8,
-                }}
+                className="block text-center bg-[#ec4899] text-[#fff] no-underline p-[10px_16px] rounded-[8px] font-bold mt-[8px]"
               >
                 Quero esse
               </a>
@@ -147,26 +113,15 @@ export default function Anuncio({ produtos, onLeadSent }: AnuncioProps) {
       )}
 
       <div
-        style={{
-          background: '#2e303a',
-          padding: 24,
-          borderRadius: 12,
-          textAlign: 'center',
-          marginTop: 24,
-        }}
+        className="bg-[#2e303a] p-[24px] rounded-[12px] text-center mt-[24px]"
       >
-        <h2 style={{ marginTop: 0 }}>Fale Conosco 📩</h2>
-        <p style={{ color: '#9ca3af', fontSize: 13 }}>
+        <h2 className="mt-[0px]">Fale Conosco 📩</h2>
+        <p className="text-[#9ca3af] text-[13px]">
           Preenche aqui que a gente te chama no WhatsApp!
         </p>
         {enviado ? (
           <div
-            style={{
-              background: '#22c55e',
-              padding: 16,
-              borderRadius: 10,
-              fontWeight: 700,
-            }}
+            className="bg-[#22c55e] p-[16px] rounded-[10px] font-bold"
           >
             ✅ Recebido, {nome}! Já já te chamamos! <br />
             <Botao
@@ -176,20 +131,14 @@ export default function Anuncio({ produtos, onLeadSent }: AnuncioProps) {
                 setNome('');
                 setWhatsapp('');
               }}
-              style={{ marginTop: 8 }}
+              className="mt-[8px]"
             >
               Enviar outro
             </Botao>
           </div>
         ) : (
           <form
-            style={{
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 10,
-              maxWidth: 400,
-              margin: '0 auto',
-            }}
+            className="flex flex-col gap-[10px] max-w-[400px] m-[0_auto]"
             onSubmit={(event) => {
               event.preventDefault();
               void enviarLead();

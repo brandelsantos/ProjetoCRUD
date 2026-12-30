@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import FeedbackMessage from '../Componentes/FeedbackMessage';
 import Botao from '../Componentes/botao';
+import { apiFetch } from '../services/api';
 
 type Produto = {
   id: number;
@@ -35,8 +36,6 @@ type VendasPageProps = Readonly<{
   tipoUsuario: string;
   carregarProdutos: () => Promise<void>;
 }>;
-
-const BASE = import.meta.env.VITE_API_URL || 'http://localhost:3001';
 
 export default function VendasPage(props: VendasPageProps) {
   const {
@@ -80,12 +79,12 @@ export default function VendasPage(props: VendasPageProps) {
 
   const carregarMetaVendas = useCallback(async (): Promise<void> => {
     try {
-      const res = await fetch(`${BASE}/meta-vendas`);
+      const res = await apiFetch('/meta-vendas');
       const data = await res.json();
       if (!res.ok) throw new Error(data.erro || 'Erro ao carregar a meta.');
       setMetaVendas(Number(data.meta || 10000));
       setVendidoVendas(Number(data.vendido || 0));
-      const resV = await fetch(`${BASE}/vendas`);
+      const resV = await apiFetch('/vendas');
       const dadosVendas = await resV.json();
       if (!resV.ok)
         throw new Error(dadosVendas.erro || 'Erro ao carregar as vendas.');
@@ -107,7 +106,7 @@ export default function VendasPage(props: VendasPageProps) {
     }
     setAcaoEmAndamento('salvar-meta');
     try {
-      const res = await fetch(`${BASE}/meta-vendas`, {
+      const res = await apiFetch('/meta-vendas', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ valor, tipo: tipoUsuario }),
@@ -154,7 +153,7 @@ export default function VendasPage(props: VendasPageProps) {
     const vendedor = pessoas.find((p) => p.id === Number(vendaVendedorId));
     setAcaoEmAndamento('registrar-venda');
     try {
-      const res = await fetch(`${BASE}/vendas`, {
+      const res = await apiFetch('/vendas', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -206,7 +205,7 @@ export default function VendasPage(props: VendasPageProps) {
     }
     setAcaoEmAndamento('cadastrar-produto');
     try {
-      const res = await fetch(`${BASE}/produtos`, {
+      const res = await apiFetch('/produtos', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -248,7 +247,7 @@ export default function VendasPage(props: VendasPageProps) {
     if (!confirm('Excluir este produto? Esta ação não pode ser desfeita.')) return;
     setAcaoEmAndamento(`excluir-produto-${id}`);
     try {
-      const res = await fetch(`${BASE}/produtos/${id}?tipo=${tipoUsuario}`, {
+      const res = await apiFetch(`/produtos/${id}?tipo=${tipoUsuario}`, {
         method: 'DELETE',
       });
       const data = await res.json();
@@ -301,8 +300,8 @@ export default function VendasPage(props: VendasPageProps) {
     }
     setAcaoEmAndamento(`editar-produto-${produtoId}`);
     try {
-      const res = await fetch(
-        `${BASE}/produtos/${produtoId}?tipo=${tipoUsuario}`,
+      const res = await apiFetch(
+        `/produtos/${produtoId}?tipo=${tipoUsuario}`,
         {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
@@ -338,8 +337,8 @@ export default function VendasPage(props: VendasPageProps) {
   return (
 
         <div>
-          <h2 style={{ textAlign: 'center' }}>💰 Dashboard Vendas</h2>
-          <p style={{ textAlign: 'center', color: '#9ca3af', fontSize: 13 }}>
+          <h2 className="text-center">💰 Dashboard Vendas</h2>
+          <p className="text-center text-[#9ca3af] text-[13px]">
             Aqui você vê quanto tem pra vender, se bateu a meta e o que está
             acabando!
           </p>
@@ -377,125 +376,71 @@ export default function VendasPage(props: VendasPageProps) {
             return (
               <>
                 <div
-                  style={{
-                    display: 'flex',
-                    gap: 10,
-                    flexWrap: 'wrap',
-                    marginBottom: 12,
-                  }}
+                  className="flex gap-[10px] flex-wrap mb-[12px]"
                 >
                   <div
-                    style={{
-                      background: '#1f2028',
-                      padding: 16,
-                      borderRadius: 12,
-                      flex: 1,
-                      minWidth: 160,
-                      textAlign: 'center',
-                      border: '1px solid #22c55e',
-                    }}
+                    className="bg-[#1f2028] p-[16px] rounded-[12px] flex-1 min-w-[160px] text-center [border:1px_solid_#22c55e]"
                   >
-                    <div style={{ fontSize: 26 }}>💰</div>
-                    <div style={{ fontSize: 22, fontWeight: 800 }}>
+                    <div className="text-[26px]">💰</div>
+                    <div className="text-[22px] font-extrabold">
                       R$ {totalEstoque.toFixed(2)}
                     </div>
-                    <div style={{ fontSize: 12, color: '#9ca3af' }}>
+                    <div className="text-[12px] text-[#9ca3af]">
                       Faturamento se vender tudo
                     </div>
                   </div>
                   <div
-                    style={{
-                      background: '#1f2028',
-                      padding: 16,
-                      borderRadius: 12,
-                      flex: 1,
-                      minWidth: 160,
-                      textAlign: 'center',
-                      border: '1px solid #3b82f6',
-                    }}
+                    className="bg-[#1f2028] p-[16px] rounded-[12px] flex-1 min-w-[160px] text-center [border:1px_solid_#3b82f6]"
                   >
-                    <div style={{ fontSize: 26 }}>📦</div>
-                    <div style={{ fontSize: 22, fontWeight: 800 }}>
+                    <div className="text-[26px]">📦</div>
+                    <div className="text-[22px] font-extrabold">
                       {produtos.length} produtos / {totalQtd} unid.
                     </div>
-                    <div style={{ fontSize: 12, color: '#9ca3af' }}>
+                    <div className="text-[12px] text-[#9ca3af]">
                       Total em estoque
                     </div>
                   </div>
                   <div
-                    style={{
-                      background: '#1f2028',
-                      padding: 16,
-                      borderRadius: 12,
-                      flex: 1,
-                      minWidth: 160,
-                      textAlign: 'center',
-                      border: '1px solid #f59e0b',
-                    }}
+                    className="bg-[#1f2028] p-[16px] rounded-[12px] flex-1 min-w-[160px] text-center [border:1px_solid_#f59e0b]"
                   >
-                    <div style={{ fontSize: 26 }}>🏆</div>
-                    <div style={{ fontSize: 16, fontWeight: 800 }}>
+                    <div className="text-[26px]">🏆</div>
+                    <div className="text-[16px] font-extrabold">
                       {maisCaro
                         ? `${maisCaro.nome} - R$ ${maisCaro.preco}`
                         : '-'}
                     </div>
-                    <div style={{ fontSize: 12, color: '#9ca3af' }}>
+                    <div className="text-[12px] text-[#9ca3af]">
                       Produto mais caro
                     </div>
                   </div>
                   <div
-                    style={{
-                      background: '#1f2028',
-                      padding: 16,
-                      borderRadius: 12,
-                      flex: 1,
-                      minWidth: 160,
-                      textAlign: 'center',
-                      border: '1px solid #ec4899',
-                    }}
+                    className="bg-[#1f2028] p-[16px] rounded-[12px] flex-1 min-w-[160px] text-center [border:1px_solid_#ec4899]"
                   >
-                    <div style={{ fontSize: 26 }}>🔥</div>
-                    <div style={{ fontSize: 16, fontWeight: 800 }}>
+                    <div className="text-[26px]">🔥</div>
+                    <div className="text-[16px] font-extrabold">
                       {maisBarato
                         ? `${maisBarato.nome} - R$ ${maisBarato.preco}`
                         : '-'}
                     </div>
-                    <div style={{ fontSize: 12, color: '#9ca3af' }}>
+                    <div className="text-[12px] text-[#9ca3af]">
                       Produto mais barato
                     </div>
                   </div>
                 </div>
                 <div
-                  style={{
-                    background: '#1f2028',
-                    padding: 16,
-                    borderRadius: 12,
-                    marginBottom: 12,
-                    border: '1px solid #22c55e',
-                  }}
+                  className="bg-[#1f2028] p-[16px] rounded-[12px] mb-[12px] [border:1px_solid_#22c55e]"
                 >
-                  <h3 style={{ margin: '0 0 8px 0', textAlign: 'center' }}>
+                  <h3 className="m-[0_0_8px_0] text-center">
                     🎯 Meta do mês
                   </h3>
                   {temAcesso('admin') && (
                     <div
-                      style={{
-                        background: '#2e303a',
-                        padding: 12,
-                        borderRadius: 10,
-                        marginBottom: 12,
-                      }}
+                      className="bg-[#2e303a] p-[12px] rounded-[10px] mb-[12px]"
                     >
                       <div
-                        style={{
-                          display: 'flex',
-                          gap: 8,
-                          justifyContent: 'center',
-                          flexWrap: 'wrap',
-                          marginBottom: 10,
-                        }}
+                        className="flex gap-[8px] justify-center flex-wrap mb-[10px]"
                       >
-                        <label style={{ color: '#e5e7eb', fontSize: 13 }}>
+                        <label className="text-[#e5e7eb] text-[13px]">
                           Nova meta R${' '}
                           <input
                             aria-label="Nova meta de vendas"
@@ -506,15 +451,7 @@ export default function VendasPage(props: VendasPageProps) {
                             onChange={(e) => setNovaMeta(e.target.value)}
                             disabled={acaoEmAndamento !== null}
                             placeholder={String(metaVendas)}
-                            style={{
-                              width: 100,
-                              padding: 6,
-                              borderRadius: 6,
-                              background: '#1f2028',
-                              color: '#fff',
-                              border: '1px solid #4b5563',
-                              marginLeft: 4,
-                            }}
+                            className="w-[100px] p-[6px] rounded-[6px] bg-[#1f2028] text-[#fff] [border:1px_solid_#4b5563] ml-[4px]"
                           />
                         </label>
                         <Botao
@@ -522,11 +459,7 @@ export default function VendasPage(props: VendasPageProps) {
                           type="button"
                           disabled={acaoEmAndamento !== null}
                           onClick={() => void salvarMetaVendas()}
-                          style={{
-                            padding: '6px 12px',
-                            borderRadius: 6,
-                            cursor: 'pointer',
-                          }}
+                          className="p-[6px_12px] rounded-[6px] cursor-pointer"
                         >
                           {acaoEmAndamento === 'salvar-meta'
                             ? 'Salvando...'
@@ -534,25 +467,14 @@ export default function VendasPage(props: VendasPageProps) {
                         </Botao>
                       </div>
                       <div
-                        style={{
-                          display: 'flex',
-                          gap: 8,
-                          justifyContent: 'center',
-                          flexWrap: 'wrap',
-                        }}
+                        className="flex gap-[8px] justify-center flex-wrap"
                       >
                         <select
                           aria-label="Vendedor responsável"
                           value={vendaVendedorId}
                           onChange={(e) => setVendaVendedorId(e.target.value)}
                           disabled={acaoEmAndamento !== null}
-                          style={{
-                            padding: 10,
-                            borderRadius: 8,
-                            background: '#2e303a',
-                            color: '#fff',
-                            fontWeight: 600,
-                          }}
+                          className="p-[10px] rounded-[8px] bg-[#2e303a] text-[#fff] font-semibold"
                         >
                           <option value="">Quem vendeu?</option>
                           {pessoas
@@ -573,12 +495,7 @@ export default function VendasPage(props: VendasPageProps) {
                           value={vendaProdutoId}
                           onChange={(e) => setVendaProdutoId(e.target.value)}
                           disabled={acaoEmAndamento !== null}
-                          style={{
-                            padding: 6,
-                            borderRadius: 6,
-                            background: '#1f2028',
-                            color: '#fff',
-                          }}
+                          className="p-[6px] rounded-[6px] bg-[#1f2028] text-[#fff]"
                         >
                           <option value="">Escolhe o produto vendido...</option>
                           {produtos.map((p) => (
@@ -596,26 +513,14 @@ export default function VendasPage(props: VendasPageProps) {
                           disabled={acaoEmAndamento !== null}
                           min="1"
                           step="1"
-                          style={{
-                            width: 60,
-                            padding: 6,
-                            borderRadius: 6,
-                            background: '#1f2028',
-                            color: '#fff',
-                            border: '1px solid #4b5563',
-                          }}
+                          className="w-[60px] p-[6px] rounded-[6px] bg-[#1f2028] text-[#fff] [border:1px_solid_#4b5563]"
                         />
                         <Botao
-                          tipo="sucesso"
+                          tipo="confirmar"
                           type="button"
                           disabled={acaoEmAndamento !== null}
                           onClick={() => void registrarVenda()}
-                          style={{
-                            padding: '6px 12px',
-                            borderRadius: 6,
-                            cursor: 'pointer',
-                            fontWeight: 700,
-                          }}
+                          className="p-[6px_12px] rounded-[6px] cursor-pointer font-bold"
                         >
                           {acaoEmAndamento === 'registrar-venda'
                             ? 'Registrando...'
@@ -636,48 +541,25 @@ export default function VendasPage(props: VendasPageProps) {
                     return (
                       <>
                         <p
-                          style={{
-                            textAlign: 'center',
-                            color: '#e5e7eb',
-                            fontSize: 14,
-                          }}
+                          className="text-center text-[#e5e7eb] text-[14px]"
                         >
                           Meta: <b>R$ {metaVendas.toFixed(2)}</b> | Já vendido:{' '}
-                          <b style={{ color: '#22c55e' }}>
+                          <b className="text-[#22c55e]">
                             R$ {vendidoVendas.toFixed(2)}
                           </b>
                         </p>
                         <div
-                          style={{
-                            background: '#2e303a',
-                            height: 22,
-                            borderRadius: 20,
-                            overflow: 'hidden',
-                          }}
+                          className="bg-[#2e303a] h-[22px] rounded-[20px] overflow-hidden"
                         >
                           <div
-                            style={{
-                              width: `${pctMeta}%`,
-                              background:
-                                pctMeta >= 100 ? '#22c55e' : '#f59e0b',
-                              height: '100%',
-                              textAlign: 'center',
-                              color: '#fff',
-                              fontWeight: 700,
-                              fontSize: 13,
-                              lineHeight: '22px',
-                            }}
+                            className="h-full text-center text-[#fff] font-bold text-[13px] [line-height:22px]" style={{ width: `${pctMeta}%`, background:
+                                pctMeta >= 100 ? '#22c55e' : '#f59e0b' }}
                           >
                             {pctMeta}%
                           </div>
                         </div>
                         <p
-                          style={{
-                            textAlign: 'center',
-                            margin: '8px 0 0 0',
-                            color: '#e5e7eb',
-                            fontSize: 13,
-                          }}
+                          className="text-center m-[8px_0_0_0] text-[#e5e7eb] text-[13px]"
                         >
                           {pctMeta >= 100
                             ? '🎉 Meta batida! Parabéns!'
@@ -685,7 +567,7 @@ export default function VendasPage(props: VendasPageProps) {
                           {tipoUsuario === 'vendas' && (
                             <>
                               <br />
-                              <span style={{ color: '#9ca3af', fontSize: 12 }}>
+                              <span className="text-[#9ca3af] text-[12px]">
                                 A meta e as vendas são definidas pelo admin,
                                 aqui é só visualização! 👀
                               </span>
@@ -696,22 +578,13 @@ export default function VendasPage(props: VendasPageProps) {
                     );
                   })()}
                   {ultimasVendas.length > 0 && (
-                    <div style={{ marginTop: 12 }}>
-                      <h4 style={{ textAlign: 'center' }}>🧾 Últimas vendas</h4>
-                      <ul style={{ padding: 0 }}>
+                    <div className="mt-[12px]">
+                      <h4 className="text-center">🧾 Últimas vendas</h4>
+                      <ul className="p-[0px]">
                         {ultimasVendas.slice(0, 5).map((v) => (
                           <li
                             key={v.id}
-                            style={{
-                              background: '#2e303a',
-                              padding: 8,
-                              borderRadius: 8,
-                              marginBottom: 6,
-                              listStyle: 'none',
-                              display: 'flex',
-                              justifyContent: 'space-between',
-                              fontSize: 13,
-                            }}
+                            className="bg-[#2e303a] p-[8px] rounded-[8px] mb-[6px] list-none flex justify-between text-[13px]"
                           >
                             <span>
                               <b>{v.vendedor_nome || 'Sem vendedor'}</b> vendeu{' '}
@@ -733,20 +606,14 @@ export default function VendasPage(props: VendasPageProps) {
                 </div>
                 {quaseAcabando.length > 0 && (
                   <div
-                    style={{
-                      background: '#7f1d1d',
-                      padding: 14,
-                      borderRadius: 12,
-                      marginBottom: 12,
-                      textAlign: 'center',
-                    }}
+                    className="bg-[#7f1d1d] p-[14px] rounded-[12px] mb-[12px] text-center"
                   >
                     <b>
                       ⚠ Atenção! {quaseAcabando.length} produto(s) quase
                       acabando:
                     </b>
                     <br />
-                    <span style={{ fontSize: 13 }}>
+                    <span className="text-[13px]">
                       {quaseAcabando
                         .map((p) => `${p.nome} (${p.quantidade} unid.)`)
                         .join(' • ')}
@@ -758,15 +625,9 @@ export default function VendasPage(props: VendasPageProps) {
           })()}
           {temAcesso('vendas') && (
             <div
-              style={{
-                background: '#1f2028',
-                padding: 16,
-                borderRadius: 12,
-                marginBottom: 12,
-                border: '1px solid #3b82f6',
-              }}
+              className="bg-[#1f2028] p-[16px] rounded-[12px] mb-[12px] [border:1px_solid_#3b82f6]"
             >
-              <h3 style={{ margin: '0 0 10px 0', textAlign: 'center' }}>
+              <h3 className="m-[0_0_10px_0] text-center">
                 Cadastrar Produto Novo
               </h3>
               <form
@@ -774,12 +635,7 @@ export default function VendasPage(props: VendasPageProps) {
                   event.preventDefault();
                   void cadastrarProduto();
                 }}
-                style={{
-                  display: 'flex',
-                  gap: 8,
-                  justifyContent: 'center',
-                  flexWrap: 'wrap',
-                }}
+                className="flex gap-[8px] justify-center flex-wrap"
               >
                 <input
                   aria-label="Nome do produto"
@@ -788,14 +644,7 @@ export default function VendasPage(props: VendasPageProps) {
                   value={novoProdutoNome}
                   onChange={(e) => setNovoProdutoNome(e.target.value)}
                   disabled={acaoEmAndamento !== null}
-                  style={{
-                    padding: 10,
-                    borderRadius: 8,
-                    background: '#2e303a',
-                    color: '#fff',
-                    border: '1px solid #4b5563',
-                    minWidth: 200,
-                  }}
+                  className="p-[10px] rounded-[8px] bg-[#2e303a] text-[#fff] [border:1px_solid_#4b5563] min-w-[200px]"
                 />
                 <input
                   aria-label="Preço do produto"
@@ -807,14 +656,7 @@ export default function VendasPage(props: VendasPageProps) {
                   value={novoProdutoPreco}
                   onChange={(e) => setNovoProdutoPreco(e.target.value)}
                   disabled={acaoEmAndamento !== null}
-                  style={{
-                    width: 110,
-                    padding: 10,
-                    borderRadius: 8,
-                    background: '#2e303a',
-                    color: '#fff',
-                    border: '1px solid #4b5563',
-                  }}
+                  className="w-[110px] p-[10px] rounded-[8px] bg-[#2e303a] text-[#fff] [border:1px_solid_#4b5563]"
                 />
                 <input
                   aria-label="Quantidade inicial do produto"
@@ -826,14 +668,7 @@ export default function VendasPage(props: VendasPageProps) {
                   value={novoProdutoQtd}
                   onChange={(e) => setNovoProdutoQtd(e.target.value)}
                   disabled={acaoEmAndamento !== null}
-                  style={{
-                    width: 70,
-                    padding: 10,
-                    borderRadius: 8,
-                    background: '#2e303a',
-                    color: '#fff',
-                    border: '1px solid #4b5563',
-                  }}
+                  className="w-[70px] p-[10px] rounded-[8px] bg-[#2e303a] text-[#fff] [border:1px_solid_#4b5563]"
                 />
                 <input
                   aria-label="Descrição do produto"
@@ -841,14 +676,7 @@ export default function VendasPage(props: VendasPageProps) {
                   value={novoProdutoDescricao}
                   onChange={(e) => setNovoProdutoDescricao(e.target.value)}
                   disabled={acaoEmAndamento !== null}
-                  style={{
-                    padding: 10,
-                    borderRadius: 8,
-                    background: '#2e303a',
-                    color: '#fff',
-                    border: '1px solid #4b5563',
-                    minWidth: 100,
-                  }}
+                  className="p-[10px] rounded-[8px] bg-[#2e303a] text-[#fff] [border:1px_solid_#4b5563] min-w-[100px]"
                 />
                 <input
                   aria-label="URL da imagem do produto"
@@ -856,25 +684,13 @@ export default function VendasPage(props: VendasPageProps) {
                   value={novoProdutoFoto}
                   onChange={(e) => setNovoProdutoFoto(e.target.value)}
                   disabled={acaoEmAndamento !== null}
-                  style={{
-                    padding: 10,
-                    borderRadius: 8,
-                    background: '#2e303a',
-                    color: '#fff',
-                    border: '1px solid #4b5563',
-                    minWidth: 200,
-                  }}
+                  className="p-[10px] rounded-[8px] bg-[#2e303a] text-[#fff] [border:1px_solid_#4b5563] min-w-[200px]"
                 />
                 <Botao
                   tipo="primario"
                   type="submit"
                   disabled={acaoEmAndamento !== null}
-                  style={{
-                    padding: '10px 18px',
-                    borderRadius: 8,
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                  }}
+                  className="p-[10px_18px] rounded-[8px] font-bold cursor-pointer"
                 >
                   {acaoEmAndamento === 'cadastrar-produto'
                     ? 'Salvando produto...'
@@ -885,47 +701,39 @@ export default function VendasPage(props: VendasPageProps) {
           )}
           <h3>Controle de Produtos - Time de Vendas</h3>
           {produtos.length === 0 ? (
-            <p style={{ color: '#9ca3af' }}>Nenhum produto ainda.</p>
+            <p className="text-[#9ca3af]">Nenhum produto ainda.</p>
           ) : (
             <table
               aria-label="Produtos e estoque"
-              style={{
-                width: '100%',
-                borderCollapse: 'collapse',
-                background: '#030303',
-              }}
+              className="w-full border-collapse bg-[#030303]"
             >
               <thead>
                 <tr
-                  style={{
-                    background: '#1bbe18',
-                    color: '#030303',
-                    textAlign: 'left',
-                  }}
+                  className="bg-[#1bbe18] text-[#030303] text-left"
                 >
-                  <th style={{ padding: 8, border: '1px solid #030303' }}>
+                  <th className="p-[8px] [border:1px_solid_#030303]">
                     ID
                   </th>
-                  <th style={{ padding: 8, border: '1px solid #030303' }}>
+                  <th className="p-[8px] [border:1px_solid_#030303]">
                     Nome
                   </th>
-                  <th style={{ padding: 8, border: '1px solid #030303' }}>
+                  <th className="p-[8px] [border:1px_solid_#030303]">
                     Preço
                   </th>
-                  <th style={{ padding: 8, border: '1px solid #030303' }}>
+                  <th className="p-[8px] [border:1px_solid_#030303]">
                     Qtd
                   </th>
-                  <th style={{ padding: 8, border: '1px solid #030303' }}>
+                  <th className="p-[8px] [border:1px_solid_#030303]">
                     Descrição
                   </th>
-                  <th style={{ padding: 8, border: '1px solid #030303' }}>
+                  <th className="p-[8px] [border:1px_solid_#030303]">
                     Total
                   </th>
-                  <th style={{ padding: 8, border: '1px solid #030303' }}>
+                  <th className="p-[8px] [border:1px_solid_#030303]">
                     Status
                   </th>
                   {temAcesso('admin') && (
-                    <th style={{ padding: 8, border: '1px solid #030303' }}>
+                    <th className="p-[8px] [border:1px_solid_#030303]">
                       Ações
                     </th>
                   )}
@@ -938,13 +746,7 @@ export default function VendasPage(props: VendasPageProps) {
                   if (Number(p.quantidade) === 0)
                     status = (
                       <span
-                        style={{
-                          background: '#ef4444',
-                          padding: '4px 8px',
-                          borderRadius: 20,
-                          fontSize: 11,
-                          fontWeight: 700,
-                        }}
+                        className="bg-[#ef4444] p-[4px_8px] rounded-[20px] text-[11px] font-bold"
                       >
                         ESGOTADO
                       </span>
@@ -952,13 +754,7 @@ export default function VendasPage(props: VendasPageProps) {
                   else if (Number(p.quantidade) < 5)
                     status = (
                       <span
-                        style={{
-                          background: '#f59e0b',
-                          padding: '4px 8px',
-                          borderRadius: 20,
-                          fontSize: 11,
-                          fontWeight: 700,
-                        }}
+                        className="bg-[#f59e0b] p-[4px_8px] rounded-[20px] text-[11px] font-bold"
                       >
                         QUASE ACABANDO
                       </span>
@@ -966,23 +762,17 @@ export default function VendasPage(props: VendasPageProps) {
                   else
                     status = (
                       <span
-                        style={{
-                          background: '#22c55e',
-                          padding: '4px 8px',
-                          borderRadius: 20,
-                          fontSize: 11,
-                          fontWeight: 700,
-                        }}
+                        className="bg-[#22c55e] p-[4px_8px] rounded-[20px] text-[11px] font-bold"
                       >
                         EM ESTOQUE
                       </span>
                     );
                   return (
                     <tr key={p.id}>
-                      <td style={{ padding: 8, border: '1px solid #030303' }}>
+                      <td className="p-[8px] [border:1px_solid_#030303]">
                         {p.id}
                       </td>
-                      <td style={{ padding: 8, border: '1px solid #030303' }}>
+                      <td className="p-[8px] [border:1px_solid_#030303]">
                         {estaEditando ? (
                           <input
                             aria-label={`Nome do produto ${p.nome}`}
@@ -999,7 +789,7 @@ export default function VendasPage(props: VendasPageProps) {
                           <b>{p.nome}</b>
                         )}
                       </td>
-                      <td style={{ padding: 8, border: '1px solid #030303' }}>
+                      <td className="p-[8px] [border:1px_solid_#030303]">
                         {estaEditando ? (
                           <input
                             aria-label={`Preço de ${p.nome}`}
@@ -1019,7 +809,7 @@ export default function VendasPage(props: VendasPageProps) {
                           <>R$ {p.preco}</>
                         )}
                       </td>
-                      <td style={{ padding: 8, border: '1px solid #030303' }}>
+                      <td className="p-[8px] [border:1px_solid_#030303]">
                         {estaEditando ? (
                           <input
                             aria-label={`Estoque de ${p.nome}`}
@@ -1039,7 +829,7 @@ export default function VendasPage(props: VendasPageProps) {
                           p.quantidade
                         )}
                       </td>
-                      <td style={{ padding: 8, border: '1px solid #030303' }}>
+                      <td className="p-[8px] [border:1px_solid_#030303]">
                         {estaEditando ? (
                           <input
                             aria-label={`Descrição de ${p.nome}`}
@@ -1056,7 +846,7 @@ export default function VendasPage(props: VendasPageProps) {
                           p.descricao
                         )}
                       </td>
-                      <td style={{ padding: 8, border: '1px solid #030303' }}>
+                      <td className="p-[8px] [border:1px_solid_#030303]">
                         R${' '}
                         {(
                           Number(estaEditando ? edicaoProduto.preco : p.preco) *
@@ -1067,15 +857,15 @@ export default function VendasPage(props: VendasPageProps) {
                           )
                         ).toFixed(2)}
                       </td>
-                      <td style={{ padding: 8, border: '1px solid #030303' }}>
+                      <td className="p-[8px] [border:1px_solid_#030303]">
                         {status}
                       </td>
                       {temAcesso('admin') && (
-                        <td style={{ padding: 8, border: '1px solid #030303' }}>
+                        <td className="p-[8px] [border:1px_solid_#030303]">
                           {estaEditando ? (
                             <>
                               <Botao
-                                tipo="sucesso"
+                                tipo="confirmar"
                                 type="button"
                                 disabled={acaoEmAndamento !== null}
                                 onClick={() =>
@@ -1091,7 +881,7 @@ export default function VendasPage(props: VendasPageProps) {
                                 type="button"
                                 disabled={acaoEmAndamento !== null}
                                 onClick={() => setEditandoProdutoId(null)}
-                                style={{ marginLeft: 6 }}
+                                className="ml-[6px]"
                               >
                                 Cancelar
                               </Botao>
@@ -1103,28 +893,19 @@ export default function VendasPage(props: VendasPageProps) {
                                 type="button"
                                 disabled={acaoEmAndamento !== null}
                                 onClick={() => iniciarEdicaoProduto(p)}
-                                style={{
-                                  padding: '6px 10px',
-                                  borderRadius: 6,
-                                  marginRight: 6,
-                                  cursor: 'pointer',
-                                }}
+                                className="p-[6px_10px] rounded-[6px] mr-[6px] cursor-pointer"
                               >
                                 Editar
                               </Botao>
                               <Botao
-                                tipo="perigo"
+                                tipo="excluir"
                                 type="button"
                                 disabled={
                                   acaoEmAndamento !== null ||
                                   editandoProdutoId !== null
                                 }
                                 onClick={() => void excluirProduto(p.id)}
-                                style={{
-                                  padding: '6px 10px',
-                                  borderRadius: 6,
-                                  cursor: 'pointer',
-                                }}
+                                className="p-[6px_10px] rounded-[6px] cursor-pointer"
                               >
                                 {acaoEmAndamento === `excluir-produto-${p.id}`
                                   ? 'Excluindo...'

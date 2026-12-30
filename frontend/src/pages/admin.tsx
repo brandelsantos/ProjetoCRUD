@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import FeedbackMessage from '../Componentes/FeedbackMessage';
 import Botao from '../Componentes/botao';
+import { apiFetch } from '../services/api';
 
 type Pessoa = {
   id: number;
@@ -53,8 +54,6 @@ type AcessoPerfil = {
   criado_em?: string;
 };
 
-const BASE = import.meta.env.VITE_API_URL || 'http://localhost:3001';
-const API = `${BASE}/pessoas`;
 const TODOS_SETORES = [
   { valor: 'admin', nome: 'Admin' },
   { valor: 'compras', nome: 'Compras' },
@@ -86,12 +85,7 @@ function CardDashboard({
     <Botao
       tipo={ativo ? 'primario' : 'secundario'}
       onClick={aoClicar}
-      style={{
-        borderRadius: 10,
-        padding: 12,
-        minWidth: 100,
-        cursor: 'pointer',
-      }}
+      className="rounded-[10px] p-[12px] min-w-[100px] cursor-pointer"
     >
       {titulo}: {valor}
     </Botao>
@@ -182,7 +176,7 @@ export default function Admin({ token }: AdminProps) {
     setCarregando(true);
     setErroListaPessoas('');
     try {
-      const res = await fetch(API);
+      const res = await apiFetch('/pessoas');
       const data = await res.json();
       if (!res.ok) throw new Error(data.erro || 'Erro ao carregar pessoas.');
       if (!Array.isArray(data)) throw new Error('Lista de pessoas inválida.');
@@ -198,7 +192,7 @@ export default function Admin({ token }: AdminProps) {
 
   async function carregarLeads() {
     try {
-      const res = await fetch(`${BASE}/leads`);
+      const res = await apiFetch('/leads');
       const data = await res.json();
       if (!res.ok) throw new Error(data.erro || 'Erro ao carregar leads.');
       if (!Array.isArray(data)) throw new Error('Lista de leads inválida.');
@@ -213,7 +207,7 @@ export default function Admin({ token }: AdminProps) {
 
   async function carregarSolicitacoes() {
     try {
-      const res = await fetch(`${BASE}/compras/solicitacoes`);
+      const res = await apiFetch('/compras/solicitacoes');
       const data = await res.json();
       if (!res.ok)
         throw new Error(data.erro || 'Erro ao carregar solicitações.');
@@ -233,7 +227,7 @@ export default function Admin({ token }: AdminProps) {
   async function carregarPedidos() {
     setErroPedidos('');
     try {
-      const res = await fetch(`${BASE}/pedidos`, {
+      const res = await apiFetch('/pedidos', {
         headers: { Authorization: `Bearer ${token}` },
       });
       const data = (await res.json()) as PedidoCliente[] | { erro?: string };
@@ -252,7 +246,7 @@ export default function Admin({ token }: AdminProps) {
 
   async function carregarAcessos() {
     try {
-      const res = await fetch(`${BASE}/acessos-perfil`);
+      const res = await apiFetch('/acessos-perfil');
       const data = await res.json();
       if (!res.ok) throw new Error(data.erro || 'Erro ao carregar acessos.');
       if (!Array.isArray(data)) throw new Error('Lista de acessos inválida.');
@@ -314,14 +308,17 @@ export default function Admin({ token }: AdminProps) {
     };
     setAcaoEmAndamento('salvar-pessoa');
     try {
-      const res = await fetch(editandoId ? `${API}/${editandoId}` : API, {
-        method: editandoId ? 'PUT' : 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
+      const res = await apiFetch(
+        editandoId ? `/pessoas/${editandoId}` : '/pessoas',
+        {
+          method: editandoId ? 'PUT' : 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify(corpo),
         },
-        body: JSON.stringify(corpo),
-      });
+      );
       const data = await res.json();
       if (!res.ok) throw new Error(data.erro || 'Erro ao salvar pessoa.');
       notificar('Pessoa salva com sucesso.', 'success');
@@ -346,7 +343,7 @@ export default function Admin({ token }: AdminProps) {
       return;
     setAcaoEmAndamento(`excluir-pessoa-${pessoa.id}`);
     try {
-      const res = await fetch(`${API}/${pessoa.id}`, {
+      const res = await apiFetch(`/pessoas/${pessoa.id}`, {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${token}` },
       });
@@ -380,7 +377,7 @@ export default function Admin({ token }: AdminProps) {
     setPerfilId(pessoaId);
     setCarregandoPerfil(true);
     try {
-      const res = await fetch(`${BASE}/perfil/${pessoaId}`);
+      const res = await apiFetch(`/perfil/${pessoaId}`);
       const data = await res.json();
       setFoto(data?.foto === '/desenho.webp' ? '' : data?.foto || '');
       setBio(data?.bio || '');
@@ -406,7 +403,7 @@ export default function Admin({ token }: AdminProps) {
     if (!perfilId) return;
     setAcaoEmAndamento('salvar-perfil');
     try {
-      const res = await fetch(`${BASE}/perfil`, {
+      const res = await apiFetch('/perfil', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -435,7 +432,7 @@ export default function Admin({ token }: AdminProps) {
   async function aprovarSolicitacao(id: number) {
     setAcaoEmAndamento(`solicitacao-${id}`);
     try {
-      const res = await fetch(`${BASE}/compras/solicitacoes/${id}/aprovar`, {
+      const res = await apiFetch(`/compras/solicitacoes/${id}/aprovar`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ tipo: 'admin' }),
@@ -458,7 +455,7 @@ export default function Admin({ token }: AdminProps) {
     if (!confirm('Rejeitar esta solicitação de compra?')) return;
     setAcaoEmAndamento(`solicitacao-${id}`);
     try {
-      const res = await fetch(`${BASE}/compras/solicitacoes/${id}/rejeitar`, {
+      const res = await apiFetch(`/compras/solicitacoes/${id}/rejeitar`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ tipo: 'admin' }),
@@ -481,7 +478,7 @@ export default function Admin({ token }: AdminProps) {
     if (!confirm(`Marcar o contato de ${lead.nome} como atendido?`)) return;
     setAcaoEmAndamento(`lead-${lead.id}`);
     try {
-      const res = await fetch(`${BASE}/leads/${lead.id}`, { method: 'DELETE' });
+      const res = await apiFetch(`/leads/${lead.id}`, { method: 'DELETE' });
       const data = await res.json();
       if (!res.ok) throw new Error(data.erro || 'Erro ao atualizar o contato.');
       notificar('Contato marcado como atendido.', 'success');
@@ -505,7 +502,9 @@ export default function Admin({ token }: AdminProps) {
       return;
     setAcaoEmAndamento('limpar-pessoas');
     try {
-      const res = await fetch(`${API}/limpar-tudo`, { method: 'DELETE' });
+      const res = await apiFetch('/pessoas/limpar-tudo', {
+        method: 'DELETE',
+      });
       const data = await res.json();
       if (!res.ok) throw new Error(data.erro || 'Erro ao excluir pessoas.');
       notificar('Pessoas excluídas com sucesso.', 'success');
@@ -534,8 +533,8 @@ export default function Admin({ token }: AdminProps) {
 
   return (
     <div>
-      <h2 style={{ textAlign: 'center' }}>Dashboard Admin</h2>
-      <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+      <h2 className="text-center">Dashboard Admin</h2>
+      <div className="flex gap-[10px] flex-wrap">
         {[
           {
             titulo: 'TOTAL',
@@ -574,8 +573,8 @@ export default function Admin({ token }: AdminProps) {
         ))}
       </div>
 
-      <div style={{ background: '#2e303a', padding: 16, borderRadius: 12, margin: '20px 0' }}>
-        <h3 style={{ marginTop: 0 }}>Pedidos de clientes - {pedidos.length}</h3>
+      <div className="bg-[#2e303a] p-[16px] rounded-[12px] m-[20px_0]">
+        <h3 className="mt-[0px]">Pedidos de clientes - {pedidos.length}</h3>
         {erroPedidos && (
           <FeedbackMessage tone="error">{erroPedidos}</FeedbackMessage>
         )}
@@ -583,9 +582,9 @@ export default function Admin({ token }: AdminProps) {
           <p>Nenhum pedido de cliente ainda.</p>
         ) : (
           pedidos.map((pedido) => (
-            <div key={pedido.id} style={{ background: '#1f2028', padding: 12, borderRadius: 10, marginBottom: 8 }}>
+            <div key={pedido.id} className="bg-[#1f2028] p-[12px] rounded-[10px] mb-[8px]">
               <b>Pedido #{pedido.id} - {pedido.cliente_nome}</b>
-              <div style={{ color: '#9ca3af', fontSize: 13 }}>
+              <div className="text-[#9ca3af] text-[13px]">
                 {new Date(pedido.criado_em).toLocaleString('pt-BR')} · {pedido.status}
               </div>
               {pedido.itens.map((item, index) => (
@@ -600,15 +599,15 @@ export default function Admin({ token }: AdminProps) {
         <Botao onClick={() => void carregarPedidos()}>Atualizar pedidos</Botao>
       </div>
 
-      <div style={{ background: '#2e303a', padding: 16, borderRadius: 12, margin: '20px 0' }}>
-        <h3 style={{ marginTop: 0 }}>Solicitacoes de compra - {solicitacoes.filter((s) => s.status === 'pendente').length} pendentes</h3>
+      <div className="bg-[#2e303a] p-[16px] rounded-[12px] m-[20px_0]">
+        <h3 className="mt-[0px]">Solicitacoes de compra - {solicitacoes.filter((s) => s.status === 'pendente').length} pendentes</h3>
         {solicitacoes.length === 0 ? <p>Nenhuma solicitacao ainda.</p> : solicitacoes.map((s) => (
-          <div key={s.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 8, background: '#1f2028', padding: 12, borderRadius: 10, marginBottom: 8 }}>
+          <div key={s.id} className="flex justify-between gap-[8px] bg-[#1f2028] p-[12px] rounded-[10px] mb-[8px]">
             <span><b>{s.produto_nome}</b> - {s.quantidade}x de {s.empresa}<br />R$ {Number(s.valor_total).toFixed(2)} - pedido por {s.solicitado_por}<br />{s.status}</span>
             {s.status === 'pendente' && (
               <span>
                 <Botao
-                  tipo="sucesso"
+                  tipo="confirmar"
                   type="button"
                   disabled={acaoEmAndamento !== null}
                   onClick={() => void aprovarSolicitacao(s.id)}
@@ -618,11 +617,11 @@ export default function Admin({ token }: AdminProps) {
                     : 'Aprovar'}
                 </Botao>
                 <Botao
-                  tipo="perigo"
+                  tipo="excluir"
                   type="button"
                   disabled={acaoEmAndamento !== null}
                   onClick={() => void rejeitarSolicitacao(s.id)}
-                  style={{ marginLeft: 6 }}
+                  className="ml-[6px]"
                 >
                   Rejeitar
                 </Botao>
@@ -633,13 +632,13 @@ export default function Admin({ token }: AdminProps) {
         <Botao onClick={() => void carregarSolicitacoes()}>Atualizar solicitacoes</Botao>
       </div>
 
-      <div style={{ background: '#2e303a', padding: 16, borderRadius: 12, marginBottom: 20 }}>
-        <h3 style={{ marginTop: 0 }}>Leads - {leads.length}</h3>
+      <div className="bg-[#2e303a] p-[16px] rounded-[12px] mb-[20px]">
+        <h3 className="mt-[0px]">Leads - {leads.length}</h3>
         {leads.map((lead) => (
-          <div key={lead.id} style={{ display: 'flex', justifyContent: 'space-between', background: '#1f2028', padding: 10, borderRadius: 10, marginBottom: 8 }}>
+          <div key={lead.id} className="flex justify-between bg-[#1f2028] p-[10px] rounded-[10px] mb-[8px]">
             <span><b>{lead.nome}</b> - {lead.whatsapp}<br />{lead.precisa}</span>
             <Botao
-              tipo="sucesso"
+              tipo="confirmar"
               type="button"
               disabled={acaoEmAndamento !== null}
               onClick={() => void apagarLead(lead)}
@@ -653,10 +652,10 @@ export default function Admin({ token }: AdminProps) {
         <Botao onClick={() => void carregarLeads()}>Atualizar leads</Botao>
       </div>
 
-      <div style={{ background: '#2e303a', padding: 16, borderRadius: 12, marginBottom: 20 }}>
-        <h3 style={{ marginTop: 0 }}>Acessos de perfil - {acessos.length}</h3>
+      <div className="bg-[#2e303a] p-[16px] rounded-[12px] mb-[20px]">
+        <h3 className="mt-[0px]">Acessos de perfil - {acessos.length}</h3>
         {acessos.map((acesso) => (
-          <div key={acesso.id} style={{ background: '#1f2028', padding: 10, borderRadius: 10, marginBottom: 8 }}>
+          <div key={acesso.id} className="bg-[#1f2028] p-[10px] rounded-[10px] mb-[8px]">
             <b>{acesso.quem_viu_nome}</b> viu <b>{acesso.perfil_nome}</b>
           </div>
         ))}
@@ -671,21 +670,21 @@ export default function Admin({ token }: AdminProps) {
           event.preventDefault();
           void salvarPessoa();
         }}
-        style={{ textAlign: 'center', marginBottom: 20 }}
+        className="text-center mb-[20px]"
       >
         <input aria-label="Nome" placeholder="Nome" maxLength={100} required value={nome} onChange={(e) => setNome(e.target.value)} disabled={acaoEmAndamento !== null} />
-        <input aria-label="E-mail" placeholder="Email" type="email" maxLength={100} required value={email} onChange={(e) => setEmail(e.target.value)} disabled={acaoEmAndamento !== null} style={{ marginLeft: 8 }} />
+        <input aria-label="E-mail" placeholder="Email" type="email" maxLength={100} required value={email} onChange={(e) => setEmail(e.target.value)} disabled={acaoEmAndamento !== null} className="ml-[8px]" />
         <br /><br />
         <input aria-label="Telefone" placeholder="Telefone" inputMode="tel" value={telefone} onChange={(e) => setTelefone(formatarTelefone(e.target.value))} disabled={acaoEmAndamento !== null} />
-        <input aria-label="Idade" placeholder="Idade" inputMode="numeric" value={idade} onChange={(e) => setIdade(e.target.value.replace(/\D/g, '').slice(0, 3))} disabled={acaoEmAndamento !== null} style={{ marginLeft: 8 }} />
+        <input aria-label="Idade" placeholder="Idade" inputMode="numeric" value={idade} onChange={(e) => setIdade(e.target.value.replace(/\D/g, '').slice(0, 3))} disabled={acaoEmAndamento !== null} className="ml-[8px]" />
         <br /><br />
         <input aria-label="Usuário" placeholder="Usuario" autoComplete="username" maxLength={50} required value={usuario} onChange={(e) => setUsuario(e.target.value)} disabled={acaoEmAndamento !== null} />
-        <input aria-label={editandoId ? 'Nova senha (em branco mantém a atual)' : 'Senha'} placeholder={editandoId ? 'Nova senha (em branco mantém a atual)' : 'Senha'} autoComplete="new-password" type={mostrarSenha ? 'text' : 'password'} minLength={4} maxLength={100} required={!editandoId} value={senha} onChange={(e) => setSenha(e.target.value)} disabled={acaoEmAndamento !== null} style={{ marginLeft: 8 }} />
-        <Botao tipo="secundario" type="button" onClick={() => setMostrarSenha((valor) => !valor)} disabled={acaoEmAndamento !== null} style={{ marginLeft: 8 }}>{mostrarSenha ? 'Ocultar' : 'Mostrar'}</Botao>
+        <input aria-label={editandoId ? 'Nova senha (em branco mantém a atual)' : 'Senha'} placeholder={editandoId ? 'Nova senha (em branco mantém a atual)' : 'Senha'} autoComplete="new-password" type={mostrarSenha ? 'text' : 'password'} minLength={4} maxLength={100} required={!editandoId} value={senha} onChange={(e) => setSenha(e.target.value)} disabled={acaoEmAndamento !== null} className="ml-[8px]" />
+        <Botao tipo="secundario" type="button" onClick={() => setMostrarSenha((valor) => !valor)} disabled={acaoEmAndamento !== null} className="ml-[8px]">{mostrarSenha ? 'Ocultar' : 'Mostrar'}</Botao>
         <br /><br />
-        <div style={{ display: 'inline-block', textAlign: 'left', background: '#1f2028', padding: 12, borderRadius: 10 }}>
+        <div className="inline-block text-left bg-[#1f2028] p-[12px] rounded-[10px]">
           {TODOS_SETORES.map((setor) => (
-            <label key={setor.valor} style={{ display: 'block', margin: '6px 0' }}>
+            <label key={setor.valor} className="block m-[6px_0]">
               <input
                 type="checkbox"
                 checked={setores.includes(setor.valor)}
@@ -712,16 +711,16 @@ export default function Admin({ token }: AdminProps) {
             type="button"
             onClick={limparFormulario}
             disabled={acaoEmAndamento !== null}
-            style={{ marginLeft: 8 }}
+            className="ml-[8px]"
           >
             Cancelar
           </Botao>
         )}
       </form>
 
-      <div style={{ background: '#1f2028', padding: 16, borderRadius: 12, marginBottom: 20 }}>
-        <h3 style={{ textAlign: 'center', marginTop: 0 }}>Perfil de Usuario</h3>
-        <div style={{ textAlign: 'center' }}>
+      <div className="bg-[#1f2028] p-[16px] rounded-[12px] mb-[20px]">
+        <h3 className="text-center mt-[0px]">Perfil de Usuario</h3>
+        <div className="text-center">
           <select aria-label="Selecionar pessoa para editar perfil" value={perfilId ?? ''} disabled={carregandoPerfil} onChange={(e) => { const id = Number(e.target.value); if (id) void carregarPerfil(id); }}>
             <option value="">Escolha a pessoa...</option>
             {pessoas.map((pessoa) => <option key={pessoa.id} value={pessoa.id}>{pessoa.nome} - @{pessoa.usuario}</option>)}
@@ -731,8 +730,8 @@ export default function Admin({ token }: AdminProps) {
           <FeedbackMessage tone="info">Carregando perfil...</FeedbackMessage>
         )}
         {perfilId && (
-          <div style={{ textAlign: 'center', marginTop: 14 }}>
-            {foto && foto !== '/desenho.webp' && <img src={foto} alt="Foto" style={{ width: 80, height: 80, borderRadius: '50%', objectFit: 'cover' }} />}
+          <div className="text-center mt-[14px]">
+            {foto && foto !== '/desenho.webp' && <img src={foto} alt="Foto" className="w-[80px] h-[80px] rounded-[50%] object-cover" />}
             <br /><br />
             <input aria-label="URL da foto do perfil" placeholder="Link da foto" value={foto} onChange={(e) => setFoto(e.target.value)} /><br />
             <input aria-label="Cargo" placeholder="Cargo" value={cargo} onChange={(e) => setCargo(e.target.value)} /><br />
@@ -740,7 +739,7 @@ export default function Admin({ token }: AdminProps) {
             <input aria-label="WhatsApp" placeholder="WhatsApp" inputMode="tel" value={whatsapp} onChange={(e) => setWhatsapp(formatarTelefone(e.target.value))} /><br />
             <textarea aria-label="Biografia" placeholder="Bio" value={bio} onChange={(e) => setBio(e.target.value)} /><br />
             <Botao
-              tipo="sucesso"
+              tipo="confirmar"
               type="button"
               disabled={acaoEmAndamento !== null}
               onClick={() => void salvarPerfil()}
@@ -753,26 +752,26 @@ export default function Admin({ token }: AdminProps) {
         )}
       </div>
 
-      <div style={{ textAlign: 'center' }}>
+      <div className="text-center">
         <input aria-label="Buscar pessoas" placeholder="Buscar..." value={busca} onChange={(e) => { setBusca(e.target.value); setPagina(1); }} />
       </div>
-      <p style={{ textAlign: 'center' }}>Mostrando {pessoasDaPagina.length} de {pessoasFiltradas.length}</p>
+      <p className="text-center">Mostrando {pessoasDaPagina.length} de {pessoasFiltradas.length}</p>
       {erroListaPessoas && (
         <FeedbackMessage tone="error">{erroListaPessoas}</FeedbackMessage>
       )}
       {carregando ? <FeedbackMessage tone="info">Carregando pessoas...</FeedbackMessage> : (
-        <ul style={{ padding: 0 }}>
+        <ul className="p-[0px]">
           {pessoasDaPagina.map((pessoa) => (
-            <li key={pessoa.id} style={{ background: '#1f2028', padding: 12, borderRadius: 10, marginBottom: 8, listStyle: 'none', display: 'flex', justifyContent: 'space-between' }}>
+            <li key={pessoa.id} className="bg-[#1f2028] p-[12px] rounded-[10px] mb-[8px] list-none flex justify-between">
               <span>{pessoa.nome} - {pessoa.email} - {(pessoa.setores || [pessoa.setor]).filter(Boolean).join(', ')}</span>
               <span>
                 <Botao tipo="aviso" onClick={() => comecarEdicao(pessoa)}>Editar</Botao>
                 <Botao
-                  tipo="perigo"
+                  tipo="excluir"
                   type="button"
                   disabled={acaoEmAndamento !== null}
                   onClick={() => void deletarPessoa(pessoa)}
-                  style={{ marginLeft: 6 }}
+                  className="ml-[6px]"
                 >
                   {acaoEmAndamento === `excluir-pessoa-${pessoa.id}`
                     ? 'Excluindo...'
@@ -788,14 +787,14 @@ export default function Admin({ token }: AdminProps) {
           Nenhuma pessoa corresponde à busca e ao filtro selecionados.
         </FeedbackMessage>
       )}
-      <div style={{ textAlign: 'center' }}>
+      <div className="text-center">
         <Botao tipo="secundario" onClick={() => setPagina((valor) => Math.max(1, valor - 1))} disabled={pagina === 1}>Anterior</Botao>
         <span> Pagina {pagina} de {totalPaginas} </span>
         <Botao tipo="secundario" onClick={() => setPagina((valor) => Math.min(totalPaginas, valor + 1))} disabled={pagina === totalPaginas}>Proxima</Botao>
       </div>
-      <div style={{ textAlign: 'center', marginTop: 12 }}>
+      <div className="text-center mt-[12px]">
         <Botao
-          tipo="perigo"
+          tipo="excluir"
           type="button"
           disabled={acaoEmAndamento !== null || pessoas.length === 0}
           onClick={() => void limparTudo()}

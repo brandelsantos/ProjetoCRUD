@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import FeedbackMessage from '../Componentes/FeedbackMessage';
 import Botao from '../Componentes/botao';
+import { apiFetch } from '../services/api';
 
 type PedidoItem = {
   produto_nome: string;
@@ -14,7 +15,7 @@ const SITUACOES = [
     valor: 'pedido_finalizado',
     nome: 'Pedido finalizado',
     cor: '#2563eb',
-    tipo: 'sucesso',
+    tipo: 'confirmar',
   },
   {
     valor: 'em_andamento',
@@ -38,7 +39,7 @@ const SITUACOES = [
     valor: 'pedido_cancelado',
     nome: 'Pedido cancelado',
     cor: '#dc2626',
-    tipo: 'perigo',
+    tipo: 'excluir',
   },
 ] as const;
 
@@ -59,8 +60,6 @@ type FornecimentosProps = Readonly<{
   temAcesso: boolean;
   token: string;
 }>;
-
-const BASE = import.meta.env.VITE_API_URL || 'http://localhost:3001';
 
 function normalizarSituacao(status: string): SituacaoPedido {
   if (status === 'em_separacao') return 'em_andamento';
@@ -88,7 +87,7 @@ export default function Fornecimentos({
     setErro('');
     setSucesso('');
     try {
-      const res = await fetch(`${BASE}/pedidos`, {
+      const res = await apiFetch('/pedidos', {
         headers: { Authorization: `Bearer ${token}` },
       });
       const data = (await res.json()) as PedidoCliente[] | { erro?: string };
@@ -128,7 +127,7 @@ export default function Fornecimentos({
     setErro('');
     setSucesso('');
     try {
-      const res = await fetch(`${BASE}/pedidos/${pedidoId}/status`, {
+      const res = await apiFetch(`/pedidos/${pedidoId}/status`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -174,40 +173,26 @@ export default function Fornecimentos({
 
   return (
     <main>
-      <h2 style={{ textAlign: 'center' }}>Fornecimentos</h2>
-      <p style={{ textAlign: 'center', color: '#9ca3af' }}>
+      <h2 className="text-center">Fornecimentos</h2>
+      <p className="text-center text-[#9ca3af]">
         Pedidos recebidos da loja apos o cliente finalizar a compra
       </p>
 
       <section
-        style={{
-          background: '#2e303a',
-          padding: 16,
-          borderRadius: 12,
-        }}
+        className="bg-[#2e303a] p-[16px] rounded-[12px]"
       >
-        <h3 style={{ marginTop: 0 }}>Movimentações por situação</h3>
+        <h3 className="mt-[0px]">Movimentações por situação</h3>
         <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))',
-            gap: 10,
-            marginBottom: 20,
-          }}
+          className="grid [grid-template-columns:repeat(auto-fit,_minmax(160px,_1fr))] gap-[10px] mb-[20px]"
         >
           <Botao
             tipo={filtro === 'todos' ? 'primario' : 'secundario'}
             type="button"
             onClick={() => setFiltro('todos')}
             aria-pressed={filtro === 'todos'}
-            style={{
-              padding: 12,
-              borderRadius: 10,
-              cursor: 'pointer',
-              textAlign: 'left',
-            }}
+            className="p-[12px] rounded-[10px] cursor-pointer text-left"
           >
-            <span style={{ display: 'block', fontWeight: 700 }}>Todos os pedidos</span>
+            <span className="block font-bold">Todos os pedidos</span>
             <span>{pedidos.length}</span>
           </Botao>
           {SITUACOES.map((situacao) => {
@@ -221,14 +206,9 @@ export default function Fornecimentos({
                 type="button"
                 onClick={() => setFiltro(situacao.valor)}
                 aria-pressed={filtro === situacao.valor}
-                style={{
-                  padding: 12,
-                  borderRadius: 10,
-                  cursor: 'pointer',
-                  textAlign: 'left',
-                }}
+                className="p-[12px] rounded-[10px] cursor-pointer text-left"
               >
-                <span style={{ display: 'block', fontWeight: 700 }}>
+                <span className="block font-bold">
                   {situacao.nome}
                 </span>
                 <span>{quantidade}</span>
@@ -238,15 +218,9 @@ export default function Fornecimentos({
         </div>
 
         <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            gap: 12,
-            marginBottom: 12,
-          }}
+          className="flex justify-between items-center gap-[12px] mb-[12px]"
         >
-          <h3 style={{ margin: 0 }}>
+          <h3 className="m-[0px]">
             {filtro === 'todos'
               ? `Pedidos recebidos - ${pedidos.length}`
               : `${SITUACOES.find((situacao) => situacao.valor === filtro)?.nome} - ${pedidosFiltrados.length}`}
@@ -256,11 +230,7 @@ export default function Fornecimentos({
             type="button"
             onClick={() => void carregarPedidos()}
             disabled={carregando}
-            style={{
-              padding: '8px 14px',
-              borderRadius: 8,
-              cursor: carregando ? 'wait' : 'pointer',
-            }}
+            className="p-[8px_14px] rounded-[8px]" style={{ cursor: carregando ? 'wait' : 'pointer' }}
           >
             {carregando ? 'Atualizando...' : 'Atualizar'}
           </Botao>
@@ -282,56 +252,38 @@ export default function Fornecimentos({
         {pedidosFiltrados.map((pedido) => (
           <article
             key={pedido.id}
-            style={{
-              background: '#1f2028',
-              padding: 14,
-              borderRadius: 10,
-              marginBottom: 10,
-            }}
+            className="bg-[#1f2028] p-[14px] rounded-[10px] mb-[10px]"
           >
-            <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
+            <div className="flex justify-between gap-[12px]">
               <b>Pedido #{pedido.id} - {pedido.cliente_nome}</b>
               <span
-                style={{
-                  background:
+                className="text-[#fff] p-[4px_8px] rounded-[999px] text-[12px] font-bold" style={{ background:
                     SITUACOES.find((situacao) => situacao.valor === pedido.status)
-                      ?.cor || '#374151',
-                  color: '#fff',
-                  padding: '4px 8px',
-                  borderRadius: 999,
-                  fontSize: 12,
-                  fontWeight: 700,
-                }}
+                      ?.cor || '#374151' }}
               >
                 {SITUACOES.find((situacao) => situacao.valor === pedido.status)?.nome}
               </span>
             </div>
-            <div style={{ color: '#9ca3af', fontSize: 13, marginBottom: 8 }}>
+            <div className="text-[#9ca3af] text-[13px] mb-[8px]">
               {new Date(pedido.criado_em).toLocaleString('pt-BR')}
             </div>
             {pedido.itens.map((item, index) => (
               <div
                 key={`${pedido.id}-${item.produto_nome}-${index}`}
-                style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}
+                className="flex justify-between gap-[12px]"
               >
                 <span>{item.quantidade} × {item.produto_nome}</span>
                 <b>R$ {Number(item.subtotal).toFixed(2)}</b>
               </div>
             ))}
             <div
-              style={{
-                borderTop: '1px solid #4b5563',
-                marginTop: 8,
-                paddingTop: 8,
-                textAlign: 'right',
-                color: '#22c55e',
-              }}
+              className="[border-top:1px_solid_#4b5563] mt-[8px] pt-[8px] text-right text-[#22c55e]"
             >
               <b>Total: R$ {Number(pedido.valor_total).toFixed(2)}</b>
             </div>
             <div
               aria-label={`Atualizar situação do pedido ${pedido.id}`}
-              style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 12 }}
+              className="flex flex-wrap gap-[8px] mt-[12px]"
             >
               {SITUACOES.map((situacao) => (
                 <Botao
@@ -344,16 +296,11 @@ export default function Fornecimentos({
                     pedido.status === situacao.valor
                   }
                   aria-pressed={pedido.status === situacao.valor}
-                  style={{
-                    padding: '7px 10px',
-                    borderRadius: 8,
-                    cursor:
+                  className="p-[7px_10px] rounded-[8px]" style={{ cursor:
                       pedidoAtualizando === pedido.id ||
                       pedido.status === situacao.valor
                         ? 'not-allowed'
-                        : 'pointer',
-                    opacity: pedidoAtualizando === pedido.id ? 0.6 : 1,
-                  }}
+                        : 'pointer', opacity: pedidoAtualizando === pedido.id ? 0.6 : 1 }}
                 >
                   {pedidoAtualizando === pedido.id
                     ? 'Salvando...'

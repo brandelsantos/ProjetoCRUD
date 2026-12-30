@@ -1,20 +1,12 @@
-import { useState, type FormEvent } from 'react';
+import { useState, type SubmitEvent } from 'react';
 import FeedbackMessage from '../Componentes/FeedbackMessage';
 import Botao from '../Componentes/botao';
-
-type LoginResponse = {
-  id?: number;
-  nome?: string;
-  tipo: string;
-  setores?: string[];
-  token: string;
-};
+import type { LoginResult } from '../verificacaoacesso/VerificacaoAcessoContext';
+import { apiFetch } from '../services/api';
 
 type LoginProps = Readonly<{
-  onLogin: (usuario: string, data: LoginResponse) => void;
+  onLogin: (usuario: string, data: LoginResult) => void;
 }>;
-
-const BASE = import.meta.env.VITE_API_URL || 'http://localhost:3001';
 
 export default function Login({ onLogin }: LoginProps) {
   const [usuario, setUsuario] = useState('');
@@ -37,7 +29,7 @@ export default function Login({ onLogin }: LoginProps) {
 
     setCarregandoLogin(true);
     try {
-      const res = await fetch(`${BASE}/login`, {
+      const res = await apiFetch('/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ usuario: usuario.trim(), senha }),
@@ -57,7 +49,7 @@ export default function Login({ onLogin }: LoginProps) {
     }
   }
 
-  async function cadastrar(event: FormEvent<HTMLFormElement>): Promise<void> {
+  async function cadastrar(event: SubmitEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
     setMensagemCadastro('');
     setCadastroConcluido(false);
@@ -77,7 +69,7 @@ export default function Login({ onLogin }: LoginProps) {
 
     setCarregandoCadastro(true);
     try {
-      const res = await fetch(`${BASE}/cadastro`, {
+      const res = await apiFetch('/cadastro', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ nome: nome.trim(), email: email.trim(), senha }),
@@ -192,7 +184,7 @@ export default function Login({ onLogin }: LoginProps) {
             <p className="login-register-prompt">
               Já tem conta?{' '}
               <Botao
-                tipo="fantasma"
+                tipo="ocultos"
                 className="login-link"
                 type="button"
                 onClick={alternarModoCadastro}
@@ -253,7 +245,7 @@ export default function Login({ onLogin }: LoginProps) {
             <p className="login-register-prompt">
               Ainda não tem conta?{' '}
               <Botao
-                tipo="fantasma"
+                tipo="ocultos"
                 className="login-link"
                 type="button"
                 onClick={alternarModoCadastro}

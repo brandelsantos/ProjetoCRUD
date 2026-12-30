@@ -78,12 +78,7 @@ export default function MenuAbas({
             tipo={aba === item.aba ? 'primario' : 'secundario'}
             onClick={() => onSelecionar(item.aba)}
             aria-current={aba === item.aba ? 'page' : undefined}
-            style={{
-              border: 'none',
-              padding: '8px 14px',
-              borderRadius: 8,
-              cursor: 'pointer',
-            }}
+            className="[border:none] p-[8px_14px] rounded-[8px] cursor-pointer"
           >
             {item.label}
           </Botao>
@@ -92,12 +87,7 @@ export default function MenuAbas({
         type="button"
         tipo="secundario"
         onClick={onSair}
-        style={{
-          border: 'none',
-          padding: '8px 14px',
-          borderRadius: 8,
-          cursor: 'pointer',
-        }}
+        className="[border:none] p-[8px_14px] rounded-[8px] cursor-pointer"
       >
         Sair
       </Botao>

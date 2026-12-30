@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { formatarTelefone } from '../utils';
 import FeedbackMessage from '../Componentes/FeedbackMessage';
 import Botao from '../Componentes/botao';
+import { apiFetch } from '../services/api';
 
 type Produto = {
   id: number;
@@ -27,8 +28,6 @@ type CoordenadorProps = Readonly<{
   produtos: Produto[];
   tipoUsuario: string;
 }>;
-
-const BASE = import.meta.env.VITE_API_URL || 'http://localhost:3001';
 
 export default function Coordenador({ produtos, tipoUsuario }: CoordenadorProps) {
   const [nome, setNome] = useState('');
@@ -65,7 +64,7 @@ export default function Coordenador({ produtos, tipoUsuario }: CoordenadorProps)
   const carregarFornecedores = useCallback(async (): Promise<void> => {
     setCarregandoFornecedores(true);
     try {
-      const res = await fetch(`${BASE}/fornecedores`);
+      const res = await apiFetch('/fornecedores');
       const data = await res.json();
       if (!res.ok) throw new Error(data.erro || 'Erro ao carregar fornecedores.');
       if (!Array.isArray(data))
@@ -132,10 +131,10 @@ export default function Coordenador({ produtos, tipoUsuario }: CoordenadorProps)
     setMensagemErro(false);
     try {
       const editando = editandoFornId !== null;
-      const res = await fetch(
+      const res = await apiFetch(
         editando
-          ? `${BASE}/fornecedores/${editandoFornId}`
-          : `${BASE}/fornecedores`,
+          ? `/fornecedores/${editandoFornId}`
+          : '/fornecedores',
         {
           method: editando ? 'PUT' : 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -225,7 +224,7 @@ export default function Coordenador({ produtos, tipoUsuario }: CoordenadorProps)
     setMensagem('');
     setMensagemErro(false);
     try {
-      const res = await fetch(`${BASE}/fornecedores/${id}?tipo=${tipoUsuario}`, {
+      const res = await apiFetch(`/fornecedores/${id}?tipo=${tipoUsuario}`, {
         method: 'DELETE',
       });
       const data = await res.json();
@@ -244,10 +243,10 @@ export default function Coordenador({ produtos, tipoUsuario }: CoordenadorProps)
 
   return (
     <div>
-      <h2 style={{ textAlign: 'center' }}>
+      <h2 className="text-center">
         🧑💼 Coordenador - Cadastrar Fornecedor
       </h2>
-      <p style={{ textAlign: 'center', color: '#9ca3af' }}>
+      <p className="text-center text-[#9ca3af]">
         Envio de cadastro de fornecedores
       </p>
       {mensagem && (
@@ -260,21 +259,11 @@ export default function Coordenador({ produtos, tipoUsuario }: CoordenadorProps)
           event.preventDefault();
           void cadastrarFornecedor();
         }}
-        style={{
-          background: '#1f2028',
-          padding: 16,
-          borderRadius: 12,
-          marginBottom: 16,
-        }}
+        className="bg-[#1f2028] p-[16px] rounded-[12px] mb-[16px]"
       >
-        <h3 style={{ textAlign: 'center', marginTop: 0 }}>Novo Fornecedor</h3>
+        <h3 className="text-center mt-[0px]">Novo Fornecedor</h3>
         <div
-          style={{
-            display: 'flex',
-            gap: 8,
-            flexWrap: 'wrap',
-            justifyContent: 'center',
-          }}
+          className="flex gap-[8px] flex-wrap justify-center"
         >
           <input
             aria-label="Nome da empresa"
@@ -305,7 +294,7 @@ export default function Coordenador({ produtos, tipoUsuario }: CoordenadorProps)
             value={cidade}
             onChange={(e) => setCidade(e.target.value)}
             disabled={salvandoFornecedor}
-            style={{ width: 120 }}
+            className="w-[120px]"
           />
           <input
             aria-label="Estado do fornecedor"
@@ -315,69 +304,38 @@ export default function Coordenador({ produtos, tipoUsuario }: CoordenadorProps)
               setEstado(e.target.value.toUpperCase().slice(0, 2))
             }
             disabled={salvandoFornecedor}
-            style={{ width: 60 }}
+            className="w-[60px]"
           />
         </div>
         <div
-          style={{
-            background: '#16171d',
-            padding: 12,
-            borderRadius: 10,
-            marginTop: 10,
-          }}
+          className="bg-[#16171d] p-[12px] rounded-[10px] mt-[10px]"
         >
           <p
-            style={{
-              margin: '0 0 8px',
-              textAlign: 'center',
-              color: '#e5e7eb',
-              fontWeight: 700,
-            }}
+            className="m-[0_0_8px] text-center text-[#e5e7eb] font-bold"
           >
             Quais produtos ele vende? (marca 1 ou mais)
           </p>
           {produtos.length === 0 ? (
-            <p style={{ textAlign: 'center', color: '#9ca3af', margin: 0 }}>
+            <p className="text-center text-[#9ca3af] m-[0px]">
               Nenhum produto cadastrado ainda.
             </p>
           ) : (
             <div
-              style={{
-                display: 'flex',
-                gap: 8,
-                flexWrap: 'wrap',
-                justifyContent: 'center',
-              }}
+              className="flex gap-[8px] flex-wrap justify-center"
             >
               {produtos.map((prod) => (
                 <label
                   key={prod.id}
-                  style={{
-                    display: 'flex',
-                    gap: 6,
-                    alignItems: 'center',
-                    background: produtoIds.includes(String(prod.id))
+                  className="flex gap-[6px] items-center text-[#fff] p-[8px_12px] rounded-[20px] cursor-pointer text-[14px] font-semibold" style={{ background: produtoIds.includes(String(prod.id))
                       ? '#f59e0b'
-                      : '#2e303a',
-                    color: '#fff',
-                    padding: '8px 12px',
-                    borderRadius: 20,
-                    cursor: 'pointer',
-                    fontSize: 14,
-                    fontWeight: 600,
-                  }}
+                      : '#2e303a' }}
                 >
                   <input
                     type="checkbox"
                     checked={produtoIds.includes(String(prod.id))}
                     onChange={() => trocarProduto(String(prod.id))}
                     disabled={salvandoFornecedor}
-                    style={{
-                      width: 16,
-                      height: 16,
-                      accentColor: '#f59e0b',
-                      cursor: 'pointer',
-                    }}
+                    className="w-[16px] h-[16px] accent-[#f59e0b] cursor-pointer"
                   />
                   {prod.nome} - Venda R$ {prod.preco}
                 </label>
@@ -385,12 +343,7 @@ export default function Coordenador({ produtos, tipoUsuario }: CoordenadorProps)
             </div>
           )}
           <p
-            style={{
-              textAlign: 'center',
-              color: '#9ca3af',
-              margin: '8px 0 0',
-              fontSize: 13,
-            }}
+            className="text-center text-[#9ca3af] m-[8px_0_0] text-[13px]"
           >
             {produtoIds.length === 0
               ? 'Nenhum produto marcado - vai cadastrar só o fornecedor, sem produto.'
@@ -398,16 +351,10 @@ export default function Coordenador({ produtos, tipoUsuario }: CoordenadorProps)
           </p>
         </div>
         <div
-          style={{
-            display: 'flex',
-            gap: 8,
-            flexWrap: 'wrap',
-            justifyContent: 'center',
-            marginTop: 10,
-          }}
+          className="flex gap-[8px] flex-wrap justify-center mt-[10px]"
         >
           {produtoIds.length === 0 ? (
-            <p style={{ color: '#9ca3af', fontSize: 13, margin: 0 }}>
+            <p className="text-[#9ca3af] text-[13px] m-[0px]">
               Marca um produto pra colocar o preço dele.
             </p>
           ) : (
@@ -416,17 +363,9 @@ export default function Coordenador({ produtos, tipoUsuario }: CoordenadorProps)
               return (
                 <div
                   key={id}
-                  style={{
-                    display: 'flex',
-                    gap: 6,
-                    alignItems: 'center',
-                    background: '#16171d',
-                    padding: 8,
-                    borderRadius: 8,
-                    marginBottom: 6,
-                  }}
+                  className="flex gap-[6px] items-center bg-[#16171d] p-[8px] rounded-[8px] mb-[6px]"
                 >
-                  <span style={{ fontSize: 13, fontWeight: 700 }}>
+                  <span className="text-[13px] font-bold">
                     {prod?.nome || `Produto ${id}`}
                   </span>
                   <input
@@ -439,7 +378,7 @@ export default function Coordenador({ produtos, tipoUsuario }: CoordenadorProps)
                     value={precosPorProduto[id] || ''}
                     onChange={(e) => setPrecoProduto(id, e.target.value)}
                     disabled={salvandoFornecedor}
-                    style={{ width: 110 }}
+                    className="w-[110px]"
                   />
                 </div>
               );
@@ -455,7 +394,7 @@ export default function Coordenador({ produtos, tipoUsuario }: CoordenadorProps)
             value={quantidadeMinima}
             onChange={(e) => setQuantidadeMinima(e.target.value)}
             disabled={salvandoFornecedor}
-            style={{ width: 90 }}
+            className="w-[90px]"
           />
           <input
             aria-label="Prazo de entrega em dias"
@@ -467,7 +406,7 @@ export default function Coordenador({ produtos, tipoUsuario }: CoordenadorProps)
             value={prazo}
             onChange={(e) => setPrazo(e.target.value)}
             disabled={salvandoFornecedor}
-            style={{ width: 90 }}
+            className="w-[90px]"
           />
           <Botao
             tipo="primario"
@@ -510,21 +449,13 @@ export default function Coordenador({ produtos, tipoUsuario }: CoordenadorProps)
           Carregando fornecedores...
         </p>
       ) : fornecedores.length === 0 ? (
-        <p style={{ color: '#9ca3af' }}>Nenhum fornecedor ainda.</p>
+        <p className="text-[#9ca3af]">Nenhum fornecedor ainda.</p>
       ) : (
-        <ul style={{ padding: 0 }}>
+        <ul className="p-[0px]">
           {fornecedores.map((f) => (
             <li
               key={f.id}
-              style={{
-                background: '#2e303a',
-                padding: 12,
-                borderRadius: 10,
-                marginBottom: 8,
-                listStyle: 'none',
-                display: 'flex',
-                justifyContent: 'space-between',
-              }}
+              className="bg-[#2e303a] p-[12px] rounded-[10px] mb-[8px] list-none flex justify-between"
             >
               <span>
                 <b>{f.nome}</b> - {f.bairro} - {f.cidade}/{f.estado} -{' '}
@@ -536,12 +467,12 @@ export default function Coordenador({ produtos, tipoUsuario }: CoordenadorProps)
                   type="button"
                   onClick={() => comecarEditarFornecedor(f)}
                   disabled={salvandoFornecedor || excluindoFornecedorId !== null}
-                  style={{ marginRight: 6 }}
+                  className="mr-[6px]"
                 >
                   Editar
                 </Botao>
                 <Botao
-                  tipo="perigo"
+                  tipo="excluir"
                   type="button"
                   onClick={() => excluirFornecedor(f.id, f.nome)}
                   disabled={

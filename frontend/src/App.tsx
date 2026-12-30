@@ -1,6 +1,12 @@
 import { useCallback, useEffect, useState, Suspense, lazy } from 'react';
 import './App.css';
 import MenuAbas from './Componentes/MenuAbas';
+import {
+  VerificacaoAcessoProvider,
+  useVerificacaoAcesso,
+  type LoginResult,
+} from './verificacaoacesso/VerificacaoAcessoContext';
+import { apiFetch } from './services/api';
 
 const LazyAdmin = lazy(() => import('./pages/admin'));
 const LazyCompras = lazy(() => import('./pages/compras'));
@@ -30,17 +36,6 @@ type Produto = {
   descricao?: string | null;
   imagem_url?: string | null;
 };
-
-type LoginResult = {
-  id?: number;
-  nome?: string;
-  tipo: string;
-  setores?: string[];
-  token: string;
-};
-
-const API = `${import.meta.env.VITE_API_URL || 'http://localhost:3001'}/pessoas`;
-const BASE = import.meta.env.VITE_API_URL || 'http://localhost:3001';
 
 function abaInicialLogin(tipo: string, setores: string[]) {
   const abasPorSetor: Record<string, string> = {
@@ -72,33 +67,39 @@ function exibirCabecalho(aba: string) {
 }
 
 export default function App() {
+  return (
+    <VerificacaoAcessoProvider>
+      <AppContent />
+    </VerificacaoAcessoProvider>
+  );
+}
+
+function AppContent() {
+  const {
+    sessao,
+    logado,
+    temAcesso,
+    entrar: iniciarSessao,
+    sair: encerrarSessao,
+  } = useVerificacaoAcesso();
   const [pessoas, setPessoas] = useState<Pessoa[]>([]);
   const [aba, setAba] = useState('login');
-  const [logado, setLogado] = useState(false);
-  const [usuario, setUsuario] = useState('');
-  const [tipoUsuario, setTipoUsuario] = useState('');
-  const [setoresUsuario, setSetoresUsuario] = useState<string[]>([]);
-  const [nomeLogado, setNomeLogado] = useState('');
-  const [idPessoaLogada, setIdPessoaLogada] = useState<number | null>(null);
   const [produtos, setProdutos] = useState<Produto[]>([]);
   const [statusProdutos, setStatusProdutos] = useState<
     'idle' | 'loading' | 'success' | 'error'
   >('idle');
   const [erroProdutos, setErroProdutos] = useState('');
   const [carrinho, setCarrinho] = useState<Record<number, number>>({});
-  const [token, setToken] = useState('');
-
-  const temAcesso = useCallback(
-    (setor: string) =>
-      tipoUsuario === 'admin' ||
-      tipoUsuario === setor ||
-      setoresUsuario.includes(setor),
-    [setoresUsuario, tipoUsuario],
-  );
+  const usuario = sessao?.usuario ?? '';
+  const tipoUsuario = sessao?.tipoUsuario ?? '';
+  const setoresUsuario = sessao?.setoresUsuario ?? [];
+  const nomeLogado = sessao?.nomeLogado ?? '';
+  const idPessoaLogada = sessao?.idPessoaLogada ?? null;
+  const token = sessao?.token ?? '';
 
   const carregarPessoas = useCallback(async (): Promise<void> => {
     try {
-      const res = await fetch(API);
+      const res = await apiFetch('/pessoas');
       const data = await res.json();
       if (Array.isArray(data)) {
         setPessoas(data);
@@ -122,7 +123,7 @@ export default function App() {
           : temAcesso('cliente')
             ? 'cliente'
             : tipoUsuario;
-      const res = await fetch(`${BASE}/produtos?tipo=${tipoProdutos}`);
+      const res = await apiFetch(`/produtos?tipo=${tipoProdutos}`);
       const data = await res.json();
       if (!res.ok) {
         throw new Error(data.erro || 'Não foi possível carregar os produtos.');
@@ -153,36 +154,14 @@ export default function App() {
   }, [carregarProdutos, temAcesso]);
 
   function entrar(usuarioLogado: string, data: LoginResult) {
-    const setoresDoUsuario =
-      Array.isArray(data.setores) && data.setores.length > 0
-        ? data.setores
-        : [data.tipo];
-    setUsuario(usuarioLogado);
-    setTipoUsuario(data.tipo);
-    setSetoresUsuario(setoresDoUsuario);
-    setNomeLogado(data.nome || usuarioLogado);
-    setIdPessoaLogada(data.id ?? null);
-    setToken(data.token);
-    setLogado(true);
-    setAba(abaInicialLogin(data.tipo, setoresDoUsuario));
+    const novaSessao = iniciarSessao(usuarioLogado, data);
+    setAba(
+      abaInicialLogin(novaSessao.tipoUsuario, novaSessao.setoresUsuario),
+    );
   }
 
   function sair() {
-    if (token) {
-      void fetch(`${BASE}/logout`, {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${token}` },
-      }).catch((error: unknown) =>
-        console.error('Erro ao encerrar sessão', error),
-      );
-    }
-    setLogado(false);
-    setUsuario('');
-    setTipoUsuario('');
-    setSetoresUsuario([]);
-    setNomeLogado('');
-    setIdPessoaLogada(null);
-    setToken('');
+    encerrarSessao();
     setProdutos([]);
     setStatusProdutos('idle');
     setErroProdutos('');
@@ -240,18 +219,13 @@ export default function App() {
           }
         >
           {aba !== 'login' && exibirCabecalho(aba) && (
-            <div style={{ textAlign: 'center', marginBottom: 20 }}>
+            <div className="text-center mb-[20px]">
               <h1
-                style={{
-                  lineHeight: 1.2,
-                  marginTop: 16,
-                  marginBottom: 8,
-                  fontSize: 32,
-                }}
+                className="[line-height:1.2] mt-[16px] mb-[8px] text-[32px]"
               >
                 Cadastro de Pessoas - CRUD
               </h1>
-              <p style={{ color: '#e5e7eb', fontSize: 16, fontWeight: 600 }}>
+              <p className="text-[#e5e7eb] text-[16px] font-semibold">
                 Total: {pessoas.length} pessoas
               </p>
             </div>

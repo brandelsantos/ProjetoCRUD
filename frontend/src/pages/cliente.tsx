@@ -1,6 +1,7 @@
 import { useState, type Dispatch, type SetStateAction } from 'react';
 import FeedbackMessage from '../Componentes/FeedbackMessage';
 import Botao from '../Componentes/botao';
+import { apiFetch } from '../services/api';
 
 type Produto = Readonly<{
   id: number;
@@ -31,8 +32,6 @@ type PedidoResponse = Readonly<{
 }>;
 
 type StatusProdutos = 'idle' | 'loading' | 'success' | 'error';
-
-const BASE = import.meta.env.VITE_API_URL || 'http://localhost:3001';
 
 const moeda = new Intl.NumberFormat('pt-BR', {
   style: 'currency',
@@ -142,7 +141,7 @@ function ClienteLoja({
     setMensagemPedido('');
     setErroPedido(false);
     try {
-      const res = await fetch(`${BASE}/pedidos`, {
+      const res = await apiFetch('/pedidos', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -186,20 +185,15 @@ function ClienteLoja({
 
   return (
     <main>
-      <header style={{ textAlign: 'center', marginBottom: 24 }}>
-        <h1 style={{ marginBottom: 8 }}>Nossa loja</h1>
-        <p style={{ color: '#9ca3af', margin: 0 }}>
+      <header className="text-center mb-[24px]">
+        <h1 className="mb-[8px]">Nossa loja</h1>
+        <p className="text-[#9ca3af] m-[0px]">
           Confira os produtos disponíveis e adicione seus favoritos ao carrinho.
         </p>
       </header>
 
       <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
-          gap: 20,
-          alignItems: 'start',
-        }}
+        className="grid [grid-template-columns:repeat(auto-fit,_minmax(280px,_1fr))] gap-[20px] [align-items:start]"
       >
         <section>
           <h2>Produtos à venda</h2>
@@ -221,16 +215,12 @@ function ClienteLoja({
               </Botao>
             </div>
           ) : disponiveis.length === 0 ? (
-            <p style={{ color: '#9ca3af' }}>
+            <p className="text-[#9ca3af]">
               No momento, não há produtos disponíveis.
             </p>
           ) : (
             <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-                gap: 12,
-              }}
+              className="grid [grid-template-columns:repeat(auto-fit,_minmax(220px,_1fr))] gap-[12px]"
             >
               {disponiveis.map((produto) => {
                 const quantidadeNoCarrinho = carrinho[produto.id] || 0;
@@ -240,32 +230,23 @@ function ClienteLoja({
                 return (
                   <article
                     key={produto.id}
-                    style={{
-                      background: '#1f2028',
-                      padding: 16,
-                      borderRadius: 12,
-                    }}
+                    className="bg-[#1f2028] p-[16px] rounded-[12px]"
                   >
                     {produto.imagem_url && (
                       <img
                         src={produto.imagem_url}
                         alt={produto.nome}
-                        style={{
-                          width: '100%',
-                          height: 160,
-                          objectFit: 'cover',
-                          borderRadius: 8,
-                        }}
+                        className="w-full h-[160px] object-cover rounded-[8px]"
                       />
                     )}
                     <h3>{produto.nome}</h3>
                     {produto.descricao && (
-                      <p style={{ color: '#9ca3af' }}>{produto.descricao}</p>
+                      <p className="text-[#9ca3af]">{produto.descricao}</p>
                     )}
-                    <p style={{ fontSize: 18, fontWeight: 700 }}>
+                    <p className="text-[18px] font-bold">
                       {moeda.format(Number(produto.preco))}
                     </p>
-                    <p style={{ color: '#9ca3af', fontSize: 13 }}>
+                    <p className="text-[#9ca3af] text-[13px]">
                       {Math.max(
                         0,
                         Number(produto.quantidade) - quantidadeNoCarrinho,
@@ -277,10 +258,7 @@ function ClienteLoja({
                       type="button"
                       onClick={() => adicionar(produto)}
                       disabled={semEstoque}
-                      style={{
-                        width: '100%',
-                        cursor: semEstoque ? 'not-allowed' : 'pointer',
-                      }}
+                      className="w-full" style={{ cursor: semEstoque ? 'not-allowed' : 'pointer' }}
                     >
                       {semEstoque
                         ? 'Estoque no carrinho'
@@ -295,43 +273,30 @@ function ClienteLoja({
 
         <aside
           aria-label="Carrinho de compras"
-          style={{
-            background: '#1f2028',
-            padding: 20,
-            borderRadius: 12,
-            position: 'sticky',
-            top: 16,
-          }}
+          className="bg-[#1f2028] p-[20px] rounded-[12px] sticky top-[16px]"
         >
           <h2
-            style={{ marginTop: 0 }}
+            className="mt-[0px]"
             aria-live="polite"
             aria-atomic="true"
           >
             🛒 Carrinho ({quantidadeTotal})
           </h2>
           {itens.length === 0 ? (
-            <p style={{ color: '#9ca3af' }}>Seu carrinho está vazio.</p>
+            <p className="text-[#9ca3af]">Seu carrinho está vazio.</p>
           ) : (
             <>
               {itens.map((produto) => (
                 <div
                   key={produto.id}
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    gap: 12,
-                    padding: '12px 0',
-                    borderBottom: '1px solid #374151',
-                  }}
+                  className="flex justify-between items-center gap-[12px] p-[12px_0] [border-bottom:1px_solid_#374151]"
                 >
                   <div>
                     <strong>{produto.nome}</strong>
-                    <div style={{ color: '#9ca3af', fontSize: 13 }}>
+                    <div className="text-[#9ca3af] text-[13px]">
                       {moeda.format(Number(produto.preco))} cada
                     </div>
-                    <div style={{ color: '#9ca3af', fontSize: 13 }}>
+                    <div className="text-[#9ca3af] text-[13px]">
                       Subtotal:{' '}
                       {moeda.format(
                         Number(produto.preco) * carrinho[produto.id],
@@ -339,12 +304,7 @@ function ClienteLoja({
                     </div>
                   </div>
                   <div
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 8,
-                      flexShrink: 0,
-                    }}
+                    className="flex items-center gap-[8px] shrink-0"
                   >
                     <Botao
                       tipo="secundario"
@@ -369,7 +329,7 @@ function ClienteLoja({
                       +
                     </Botao>
                     <Botao
-                      tipo="perigo"
+                      tipo="excluir"
                       type="button"
                       aria-label={`Remover ${produto.nome} do carrinho`}
                       disabled={enviandoPedido}
@@ -387,7 +347,7 @@ function ClienteLoja({
                 </div>
               ))}
               <p
-                style={{ textAlign: 'right', fontSize: 18, fontWeight: 700 }}
+                className="text-right text-[18px] font-bold"
                 aria-live="polite"
                 aria-atomic="true"
               >
@@ -399,17 +359,12 @@ function ClienteLoja({
                   type="button"
                   onClick={() => void finalizarPedido()}
                   disabled={enviandoPedido || statusProdutos !== 'success'}
-                  style={{
-                    width: '100%',
-                    padding: '12px 14px',
-                    cursor: enviandoPedido ? 'wait' : 'pointer',
-                    marginBottom: 8,
-                  }}
+                  className="w-full p-[12px_14px] mb-[8px]" style={{ cursor: enviandoPedido ? 'wait' : 'pointer' }}
                 >
                   {enviandoPedido ? 'Confirmando...' : 'Finalizar pedido'}
                 </Botao>
               ) : (
-                <p style={{ color: '#9ca3af', fontSize: 13 }}>
+                <p className="text-[#9ca3af] text-[13px]">
                   Para finalizar, entre com uma conta do setor Cliente.
                 </p>
               )}
@@ -423,11 +378,7 @@ function ClienteLoja({
                 type="button"
                 onClick={() => setCarrinho({})}
                 disabled={enviandoPedido}
-                style={{
-                  width: '100%',
-                  padding: '10px 14px',
-                  cursor: 'pointer',
-                }}
+                className="w-full p-[10px_14px] cursor-pointer"
               >
                 Limpar carrinho
               </Botao>
