@@ -172,7 +172,9 @@ function AppContent() {
   const pessoaLogada = pessoas.find((pessoa) => pessoa.id === idPessoaLogada);
 
   return (
-    <div className={`app-layout${logado ? ' app-layout-logado' : ''}`}>
+    <div
+      className={`app-layout${logado ? ' app-layout-logado' : ''}${aba === 'login' ? ' app-layout-login' : ''}`}
+    >
       {logado && (
         <aside className="app-sidebar">
           <section
